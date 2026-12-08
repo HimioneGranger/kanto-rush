@@ -3,7 +3,7 @@
 -- snaps to game pixels and maps temperature to a palette.
 local g = love.graphics
 local Flame = {}
-local solverHz, appearanceHz = 60, 8
+local solverHz, appearanceHz = 60, 12
 local dt, resolution, velocityRange = 1/solverHz, 2, 128
 local empty = {}
 local profiles = {
@@ -81,18 +81,20 @@ local function shaders()
       vec2 cell = (floor(uv*span)+0.5)/span;
       vec2 gas = Texel(field,cell).rg;
       float t = gas.r + 0.025*gas.g;
-      if (t < 0.14) discard;
-      vec3 rim = vec3(.57,.16,.12), red = vec3(.90,.24,.08), orange = vec3(1.,.48,.08);
+      float opacity = smoothstep(.08,.42,t);
+      if (opacity == 0.) discard;
+      vec3 rim = vec3(1.,.14,.07), red = vec3(.99,.26,.08), orange = vec3(1.,.48,.08);
       vec3 gold = vec3(1.,.74,.19), core = vec3(1.,.94,.55), hot = vec3(1.,1.,.85);
       if (palette == 1.) {
-        rim=vec3(.25,.16,.44); red=vec3(.40,.27,.68); orange=vec3(.57,.43,.89);
+        rim=vec3(.54,.32,.88); red=vec3(.56,.38,.90); orange=vec3(.57,.43,.89);
         gold=vec3(.62,.68,.98); core=vec3(.78,.89,1.); hot=vec3(.94,.98,1.);
       } else if (palette == 2.) {
         red=vec3(.93,.37,.08); orange=vec3(1.,.62,.12); gold=vec3(1.,.84,.27);
         core=vec3(1.,.98,.68);
       }
       vec3 ink = t<.22 ? rim : t<.34 ? red : t<.51 ? orange : t<.71 ? gold : t<.94 ? core : hot;
-      return vec4(ink,1.);
+      // The held frame is composited as a premultiplied canvas.
+      return vec4(ink*opacity,opacity);
     }
   ]])
 end
@@ -276,6 +278,7 @@ function Flame.collect(s,add)
     local left,top=f.frameX+f.offsetX,f.frameY+f.offsetY
     add(left+f.frame:getWidth()/2,f.sortY,function(x,y)
       g.setColor(1,1,1,1)
+      g.setBlendMode("alpha","premultiplied")
       g.draw(f.frame,math.floor(x-f.frame:getWidth()/2+.5),math.floor(y+top-f.sortY+.5))
     end,f.sortY)
   end
