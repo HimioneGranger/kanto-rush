@@ -2,7 +2,7 @@
 -- (damage contacts, projectile ends, ground bursts, knockback, dodges and
 -- knockouts) and spawns presentation only; no rule or timing outside the
 -- knockout freeze changes. See vfx.lua for the renderer.
-return function(kernel,lib,VFX,ground)
+return function(kernel,lib,VFX,ground,flames,emitters)
   local S=kernel.sim
   local F={}
   local P=VFX.palettes
@@ -153,31 +153,33 @@ return function(kernel,lib,VFX,ground)
     local count=#w.projectiles
     local density=math.min(1,6/math.max(1,count))
     for _,p in ipairs(w.projectiles) do
-      local recipe=lib.moves[p.key]
-      local t=kind(recipe)
-      local x,y=p.fxX or p.x,p.fxY or p.y
-      local ramp=t=="FIRE" and name(recipe)=="WILL_O_WISP" and P.GHOST or VFX.palette(t)
-      local glow=glowFor[t]
-      if glow then
-        local flicker=t=="FIRE" and (fx.rng:random()*1.5) or 0
-        local groundY=p.grounded and y+2 or p.y+S.projectileGroundOffset(w,p)
-        fx:live_glow(x,y,glow[1]+flicker,ramp[math.min(#ramp,2)],glow[2]*(p.grounded and .8 or 1),groundY)
-      end
-      local rate=(trailRate[t] or 0)*density
-      local chance=rate*dt
-      while chance>0 do
-        if fx.rng:random()<chance then
-          if t=="FIRE" then
-            fx:emit{x=x,y=y,z=0,n=1,speed={2,12},vz={10,34},life={.22,.45},ramp=ramp,size={1,2},shrink=true,jitter=2}
-            if fx.rng:random()<.15 then fx:emit{x=x,y=y,z=1,n=1,kind="puff",speed={1,4},vz={8,16},drag=2,life={.4,.6},ramp=P.SMOKE,grow={1,2},alpha=.35} end
-          elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=P.ELECTRIC,add=true}
-          elseif t=="WATER" then fx:emit{x=x,y=y,z=0,n=1,speed={4,12},vz={0,20},gravity=200,life={.2,.35},ramp=P.SPLASH,jitter=2}
-          elseif t=="GRASS" or t=="BUG" then fx:emit{x=x,y=y,z=0,n=1,kind="leaf",speed={4,12},gravity=40,life={.3,.5},ramp=ramp}
-          elseif t=="POISON" then fx:emit{x=x,y=y,z=0,n=1,kind="bubble",speed={2,6},vz={6,14},life={.3,.5},ramp=ramp,size=1}
-          elseif t=="ROCK" or t=="GROUND" then fx:emit{x=x,y=y,z=0,n=1,speed={2,8},vz={0,10},gravity=120,life={.2,.35},ramp=P.DUST}
-          else fx:emit{x=x,y=y,z=0,n=1,speed={2,10},life={.25,.45},ramp=ramp,add=true,jitter=2} end
+      if not flames.profile(p) then
+        local recipe=lib.moves[p.key]
+        local t=kind(recipe)
+        local x,y=p.fxX or p.x,p.fxY or p.y
+        local ramp=VFX.palette(t)
+        local glow=glowFor[t]
+        if glow then
+          local flicker=t=="FIRE" and (fx.rng:random()*1.5) or 0
+          local groundY=p.grounded and y+2 or p.y+S.projectileGroundOffset(w,p)
+          fx:live_glow(x,y,glow[1]+flicker,ramp[math.min(#ramp,2)],glow[2]*(p.grounded and .8 or 1),groundY)
         end
-        chance=chance-1
+        local rate=(trailRate[t] or 0)*density
+        local chance=rate*dt
+        while chance>0 do
+          if fx.rng:random()<chance then
+            if t=="FIRE" then
+              fx:emit{x=x,y=y,z=0,n=1,speed={2,12},vz={10,34},life={.22,.45},ramp=ramp,size={1,2},shrink=true,jitter=2}
+              if fx.rng:random()<.15 then fx:emit{x=x,y=y,z=1,n=1,kind="puff",speed={1,4},vz={8,16},drag=2,life={.4,.6},ramp=P.SMOKE,grow={1,2},alpha=.35} end
+            elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=P.ELECTRIC,add=true}
+            elseif t=="WATER" then fx:emit{x=x,y=y,z=0,n=1,speed={4,12},vz={0,20},gravity=200,life={.2,.35},ramp=P.SPLASH,jitter=2}
+            elseif t=="GRASS" or t=="BUG" then fx:emit{x=x,y=y,z=0,n=1,kind="leaf",speed={4,12},gravity=40,life={.3,.5},ramp=ramp}
+            elseif t=="POISON" then fx:emit{x=x,y=y,z=0,n=1,kind="bubble",speed={2,6},vz={6,14},life={.3,.5},ramp=ramp,size=1}
+            elseif t=="ROCK" or t=="GROUND" then fx:emit{x=x,y=y,z=0,n=1,speed={2,8},vz={0,10},gravity=120,life={.2,.35},ramp=P.DUST}
+            else fx:emit{x=x,y=y,z=0,n=1,speed={2,10},life={.25,.45},ramp=ramp,add=true,jitter=2} end
+          end
+          chance=chance-1
+        end
       end
     end
   end
@@ -324,6 +326,11 @@ return function(kernel,lib,VFX,ground)
     s.vfx=fx
     if not fx.enabled then return fx end
     local w=s.world
+    local afterStep=w.afterStep
+    w.afterStep=function(dt)
+      if afterStep then afterStep(dt) end
+      if not (w.winner or s.cut or s.transfer) then flames.update(s,dt,S,emitters) end
+    end
     local onHit=w.onDamageHit
     w.onDamageHit=function(target,attack,damage,recipe,armored)
       if onHit then onHit(target,attack,damage,recipe,armored) end
@@ -342,6 +349,7 @@ return function(kernel,lib,VFX,ground)
   function F.update(s,dt)
     local fx=s.vfx
     if not fx or not fx.enabled or dt<=0 then return end
+    if s.flameFields and (s.world.winner or s.cut or s.transfer) then flames.update(s,dt,S,emitters,true) end
     fx.observe(dt)
     fx:update(dt)
   end

@@ -1,100 +1,228 @@
--- The quad has no texture. Sample its silhouette and palette once per arena
--- pixel so a curling flame keeps square edges at any display scale.
+-- Each cast feeds a moving 2D grid of temperature, fuel and gas velocity.
+-- The simulation runs at twice the arena resolution. Only the display pass
+-- snaps to game pixels and maps temperature to a palette.
 local g = love.graphics
-local shader, quad
-local source = [[
-  extern vec4 shape; // radius, tongue length, half-extent in pixels, phase
-  extern vec2 tail;
-  extern number style;
-  vec4 effect(vec4 color, Image unused, vec2 uv, vec2 screen) {
-    vec2 pixel = floor(uv * (2.0 * shape.z)) + 0.5 - shape.z;
-    float radius = shape.x, reach = shape.y, phase = shape.w;
-    float along = dot(pixel, tail);
-    float across = dot(pixel, vec2(-tail.y, tail.x));
-    float rise = clamp(along / reach, 0.0, 1.0);
-    float curl = sin(rise * 6.0 - phase) * radius * rise * 0.82;
-    float width = radius * (1.0 - 0.94 * rise);
-    float tongue = (1.0 - abs(across - curl) / width) * (1.0 - rise);
-    float heat = 1.0 - length(vec2(across, along * 1.12)) / radius;
-    if (along > 0.0) {
-      heat = max(heat, tongue);
-      // A shorter tongue splits from the first as the fuel rises.
-      float fork = across + radius * (0.35 + rise * 1.35);
-      float split = 1.0 - abs(fork + 0.3 * curl) / (0.55 * width);
-      heat = max(heat, max(0.0, split) * (0.75 - rise));
-      // Hot pockets drift down the stream, breaking up the bands of color.
-      heat += 0.15 * sin(phase - rise * 8.0 + across / radius) * clamp(heat * 5.0, 0.0, 1.0);
-    }
-    if (style == 1.0) {
-      // Five tapering arms keep Fire Blast legible while the edges flicker.
-      float angle = atan(pixel.y, pixel.x) + 1.5708;
-      float twist = 0.15 * sin(phase + length(pixel) * 0.35);
-      float spoke = pow(0.5 + 0.5 * cos(5.0 * (angle + twist)), 3.0);
-      float rim = radius * (0.45 + 0.55 * spoke + 0.035 * sin(3.0 * angle + phase));
-      heat = 1.0 - length(pixel) / rim;
-    }
-    if (heat <= 0.0) discard;
-    vec3 edge = vec3(0.68, 0.19, 0.13), mid = vec3(0.98, 0.37, 0.10);
-    vec3 gold = vec3(1.00, 0.72, 0.18), core = vec3(1.00, 0.95, 0.62);
-    if (style == 2.0) {
-      edge = vec3(0.29, 0.18, 0.53); mid = vec3(0.53, 0.39, 0.88);
-      gold = vec3(0.60, 0.78, 1.00); core = vec3(0.91, 0.97, 1.00);
-    } else if (style == 3.0) {
-      mid = vec3(1.00, 0.59, 0.12); gold = vec3(1.00, 0.85, 0.35);
-      core = vec3(1.00, 1.00, 0.85);
-    }
-    vec3 ink = heat < 0.14 ? edge : heat < 0.39 ? mid : heat < 0.68 ? gold : core;
-    return vec4(ink, color.a);
-  }
-]]
-
--- Dimensions are in arena pixels. The root sits on the projectile position.
+local Flame = {}
+local dt, resolution, velocityRange = 1/60, 2, 128
+local empty = {}
 local profiles = {
-  EMBER = {radius=3, reach=7},
-  FLAMETHROWER = {radius=4, reach=13},
-  FIRE_BLAST = {radius=16, reach=12, style=1},
-  WILL_O_WISP = {radius=4, reach=10, style=2},
-  SACRED_FIRE = {radius=5, reach=15, style=3},
+  EMBER        = {size=160, radius=2.3, jet=30},
+  FLAMETHROWER = {size=320, radius=3.5, jet=86, spread=3.2},
+  FIRE_BLAST   = {size=112, radius=5.0, jet=50, spokes=true},
+  WILL_O_WISP  = {size=96,  radius=4.2, jet=18, palette=1},
+  SACRED_FIRE  = {size=112, radius=5.1, jet=48, palette=2},
 }
 
-return function(p, x, y, progress, tune)
-  local name = p.key:match(":MOVE_(.+)$")
-  local profile = profiles[name]
-  if not profile then return false end
-  if not shader then
-    shader = g.newShader(source)
-    quad = g.newMesh({{-1,-1,0,0},{1,-1,1,0},{1,1,1,1},{-1,1,0,1}}, "fan", "static")
-  end
-
-  local radius, reach = profile.radius, profile.reach
-  local dx, dy = -p.dx, -p.dy
-  if p.grounded then
-    dx, dy = 0, -1
-    reach = reach * (1 - 0.5 * math.min(1, p.grounded / tune.ground_seconds))
-  elseif name == "FLAMETHROWER" then
-    radius = radius + 2 * progress
-    reach = reach + 9 * progress
-  end
-  if not p.grounded and name ~= "FIRE_BLAST" then
-    -- Buoyancy bends the tips upward while the root follows the shot.
-    if name == "WILL_O_WISP" then
-      dx, dy = dx * 0.3, dy * 0.3 - 1
-    else
-      dy = dy - 0.43
-    end
-    local length = math.sqrt(dx * dx + dy * dy)
-    dx, dy = dx / length, dy / length
-  end
-
-  -- Animate on the combat clock. Stagger successive shots in the same cast.
-  local phase = math.floor(p.age * 18) * 0.81 + (p.shot or 1) * 2.4 + (p.attack and p.attack.id or 0) % 31
-  local extent = math.ceil(math.max(radius, reach) * 1.2 + 1)
-  local alpha = tune.projectile_fade_fraction and math.min(1, (1-progress) / tune.projectile_fade_fraction) or 1
-  g.setColor(1, 1, 1, alpha)
-  g.setShader(shader)
-  shader:send("shape", {radius, reach, extent, phase})
-  shader:send("tail", {dx, dy})
-  shader:send("style", profile.style or 0)
-  g.draw(quad, math.floor(x+0.5), math.floor(y+0.5), 0, extent, extent)
-  return true
+function Flame.profile(p)
+  if not p.water and not p.shockwave then return profiles[p.key:match(":MOVE_(.+)$")] end
 end
+
+local inject, advance, display, quad
+local function shaders()
+  if advance then return end
+  quad = g.newMesh({{-1,-1,0,0},{1,-1,1,0},{1,1,1,1},{-1,1,0,1}}, "fan", "static")
+  inject = g.newShader([[
+    vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
+      vec2 p = 2.0 * uv - 1.0;
+      return vec4(color.rg, 1.0, color.a * (1.0 - smoothstep(0.04, 1.0, dot(p,p))));
+    }
+  ]])
+  advance = g.newShader([[
+    extern Image inlet;
+    extern vec2 origin, shift;
+    extern float span, clock;
+    vec4 gas(Image field, vec2 uv) {
+      if (min(uv.x,uv.y) < 0.0 || max(uv.x,uv.y) >= 1.0) return vec4(0.,0.,0.5,0.5);
+      return Texel(field,uv);
+    }
+    vec4 effect(vec4 color, Image field, vec2 uv, vec2 screen) {
+      vec2 world = origin + uv*span;
+      vec2 oldUV = uv + shift/span;
+      vec2 velocity = (gas(field,oldUV).ba - 0.5)*256.0;
+      // Curl of two traveling stream functions. The two scales roll the edge
+      // of a rising plume into vortices and break the thinner tongues apart.
+      vec2 a = world*0.19 + vec2(-clock*3.4,clock*5.6);
+      vec2 b = world*0.43 + vec2(clock*4.1,clock*8.2);
+      b += 1.6*vec2(sin(clock*2.1),cos(clock*2.6));
+      vec2 curl = 38.0*vec2(sin(a.x)*cos(a.y),-cos(a.x)*sin(a.y))
+                + 17.0*vec2(sin(b.x)*cos(b.y),-cos(b.x)*sin(b.y));
+      vec2 air = curl + vec2(0.0,-30.0);
+      vec2 back = oldUV - (velocity + air)/(60.0*span);
+      vec4 prev = gas(field,back);
+      vec4 feed = Texel(inlet,uv);
+      // Fuel-rich pockets burn brightest as they entrain fresh air. Vary the
+      // inlet mixture in space and time rather than lighting each shot solid.
+      float fold = sin(a.x + 1.8*sin(a.y)) + 0.6*sin(b.y + 1.4*sin(b.x));
+      float mixing = 0.5 + 0.30*fold;
+      float fuel = min(1.0, prev.g + feed.b*(0.28 + 0.28*mixing));
+      float oxygen = clamp(1.0 - 0.7*fuel + 0.5*mixing,0.2,1.0);
+      float burn = fuel * oxygen * 0.26;
+      float ignition = feed.b*feed.b*(0.55 + 0.36*mixing);
+      float loss = mix(0.027,0.007,mixing);
+      float heat = clamp(max(prev.r*0.90 + burn*0.78 - loss,ignition),0.,1.);
+      velocity = (prev.ba - 0.5)*256.0*0.94;
+      velocity.y -= heat*3.0;
+      velocity = mix(velocity,(feed.rg-0.5)*256.0/max(feed.b,0.001),feed.b*0.67);
+      return vec4(heat,fuel-burn,clamp(0.5+velocity/256.0,0.0,1.0));
+    }
+  ]])
+  display = g.newShader([[
+    extern float span, palette;
+    vec4 effect(vec4 color, Image field, vec2 uv, vec2 screen) {
+      vec2 cell = (floor(uv*span)+0.5)/span;
+      vec2 gas = Texel(field,cell).rg;
+      float t = gas.r + 0.025*gas.g;
+      if (t < 0.14) discard;
+      vec3 rim = vec3(.57,.16,.12), red = vec3(.90,.24,.08), orange = vec3(1.,.48,.08);
+      vec3 gold = vec3(1.,.74,.19), core = vec3(1.,.94,.55), hot = vec3(1.,1.,.85);
+      if (palette == 1.) {
+        rim=vec3(.25,.16,.44); red=vec3(.40,.27,.68); orange=vec3(.57,.43,.89);
+        gold=vec3(.62,.68,.98); core=vec3(.78,.89,1.); hot=vec3(.94,.98,1.);
+      } else if (palette == 2.) {
+        red=vec3(.93,.37,.08); orange=vec3(1.,.62,.12); gold=vec3(1.,.84,.27);
+        core=vec3(1.,.98,.68);
+      }
+      vec3 ink = t<.22 ? rim : t<.34 ? red : t<.51 ? orange : t<.71 ? gold : t<.94 ? core : hot;
+      return vec4(ink,1.);
+    }
+  ]])
+end
+
+-- Reuse targets between casts. At most one idle pair per size is retained.
+local idle, inlets = {}, {}
+local function targets(size)
+  local pair = idle[size]
+  if pair then idle[size]=nil else
+    local pixels = size*resolution
+    local format = g.getCanvasFormats().rgba16f and "rgba16f" or "rgba8"
+    pair = {}
+    for i=1,2 do
+      pair[i]=g.newCanvas(pixels,pixels,{format=format,dpiscale=1})
+      pair[i]:setFilter("linear","linear")
+    end
+    if not inlets[size] then inlets[size]=g.newCanvas(pixels,pixels,{dpiscale=1}) end
+  end
+  g.setCanvas(pair[1]); g.clear(0,0,.5,.5)
+  return pair
+end
+
+local function stamp(x,y,radius,vx,vy,strength)
+  g.setColor(.5+vx/(2*velocityRange),.5+vy/(2*velocityRange),1,strength)
+  g.draw(quad,x,y,0,radius,radius)
+end
+
+local function simulate(f)
+  local spec, size = f.profile, f.profile.size
+  -- Follow the live sources in arena space. Translate the old field by the
+  -- exact origin delta so a moving caster or camera cannot drag the wake.
+  local x,y = f.x,f.y
+  if #f.sources>0 then
+    x=math.floor((f.left+f.right-size)/2)
+    y=math.floor((f.top+f.bottom-size)/2)-8
+    -- Only shade the portion of the grid reached by this cast and its wake.
+    f.minX=math.min(f.minX or f.left,f.left); f.maxX=math.max(f.maxX or f.right,f.right)
+    f.minY=math.min(f.minY or f.top,f.top); f.maxY=math.max(f.maxY or f.bottom,f.bottom)
+  end
+  local left=math.max(0,math.floor(f.minX-x)-40)
+  local top=math.max(0,math.floor(f.minY-y)-48)
+  local right=math.min(size,math.ceil(f.maxX-x)+40)
+  local bottom=math.min(size,math.ceil(f.maxY-y)+40)
+  g.setScissor()
+  if not f.pair then f.pair=targets(size) end
+  local pair, inlet = f.pair, inlets[size]
+  g.setCanvas(inlet); g.clear(.5,.5,0,0)
+  g.origin(); g.scale(resolution); g.translate(-x,-y)
+  g.setBlendMode("alpha","alphamultiply"); g.setShader(inject)
+  for _,s in ipairs(f.sources) do
+    local p,r = s.p,spec.radius+(spec.spread or 0)*s.progress
+    local vx,vy = p.dx*spec.jet,p.dy*spec.jet
+    if p.grounded then vx,vy=0,-10 end
+    stamp(s.x,s.y,r,vx,vy,1)
+    if spec.spokes then
+      -- Five fuel jets, each depositing momentum into the surrounding gas.
+      for i=0,4 do
+        local angle=i*math.pi*.4-math.pi*.5
+        local dx,dy=math.cos(angle),math.sin(angle)
+        stamp(s.x+dx*6,s.y+dy*6,r*.80,vx+dx*38,vy+dy*38,.98)
+        stamp(s.x+dx*11,s.y+dy*11,r*.57,vx+dx*65,vy+dy*65,.84)
+      end
+    end
+  end
+  g.origin(); g.setCanvas(pair[2]); g.clear(0,0,.5,.5)
+  g.setScissor(left*resolution,top*resolution,(right-left)*resolution,(bottom-top)*resolution)
+  g.setBlendMode("replace","premultiplied")
+  g.setShader(advance); advance:send("inlet",inlet)
+  advance:send("origin",{x,y}); advance:send("shift",{x-(f.x or x),y-(f.y or y)})
+  advance:send("span",size); advance:send("clock",f.age+f.phase)
+  g.setColor(1,1,1,1); g.draw(pair[1])
+  pair[1],pair[2]=pair[2],pair[1]
+  f.x,f.y=x,y
+end
+
+local function step(s,projectiles,sim,emitters)
+  local layers=s.flameFields
+  for _,f in ipairs(layers or empty) do
+    f.sources={}; f.left,f.top,f.right,f.bottom=math.huge,math.huge,-math.huge,-math.huge
+  end
+  for _,p in ipairs(projectiles) do
+    local spec=Flame.profile(p)
+    if spec then
+      if not layers then layers={}; s.flameFields=layers end
+      local cast=p.attack or p
+      local field
+      for _,f in ipairs(layers) do if f.cast==cast and f.profile==spec then field=f; break end end
+      if not field then
+        field={cast=cast,profile=spec,sources={},age=0,phase=((cast.id or 0)%47)*.37,
+          left=math.huge,top=math.huge,right=-math.huge,bottom=-math.huge}
+        layers[#layers+1]=field
+      end
+      local tune=sim.config(s.world.library.moves[p.key])
+      local x,y,progress=emitters.projectilePosition(s.world,p,tune,sim)
+      field.sources[#field.sources+1]={p=p,x=x,y=y,progress=progress}
+      field.left,field.top=math.min(field.left,x),math.min(field.top,y)
+      field.right,field.bottom=math.max(field.right,x),math.max(field.bottom,y)
+      field.sortY=p.y+(p.emission and p.emission.groundOffset or 0)+.01
+    end
+  end
+  if not layers or #layers==0 then return end
+  g.push("all"); g.origin(); g.setScissor(); g.setColorMask(true,true,true,true)
+  shaders()
+  for i=#layers,1,-1 do
+    local f=layers[i]
+    f.age=f.age+dt
+    f.cooling=#f.sources>0 and 0 or (f.cooling or 0)+dt
+    if f.cooling>.55 then
+      local size=f.profile.size
+      if not idle[size] then idle[size]=f.pair else for _,c in ipairs(f.pair) do c:release() end end
+      table.remove(layers,i)
+    else
+      simulate(f)
+    end
+  end
+  g.pop()
+  if #layers==0 then s.flameFields=nil end
+end
+
+-- Sample positions at the combat tick, including frames that run several
+-- physics steps. Residual heat can cool during the end-of-battle animation.
+function Flame.update(s,elapsed,sim,emitters,coolingOnly)
+  local sources=coolingOnly and empty or s.world.projectiles
+  if #sources==0 and not s.flameFields then return end
+  s.flameAccumulator=math.min((s.flameAccumulator or 0)+elapsed,4*dt)
+  while s.flameAccumulator>=dt do
+    s.flameAccumulator=s.flameAccumulator-dt
+    step(s,sources,sim,emitters)
+  end
+end
+
+function Flame.collect(s,add)
+  for _,f in ipairs(s.flameFields or empty) do
+    local size=f.profile.size
+    add(f.x+size/2,f.sortY,function(x,y)
+      g.setShader(display); display:send("span",size); display:send("palette",f.profile.palette or 0)
+      g.setColor(1,1,1,1)
+      g.draw(f.pair[1],math.floor(x-size/2+.5),math.floor(y+f.y-f.sortY+.5),0,1/resolution)
+    end,f.sortY)
+  end
+end
+return Flame

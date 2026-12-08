@@ -8,7 +8,7 @@ local OwSprites = require("src.core.game3.ow_sprites")
 local BattleUI = require("src.core.game3.battle.ui")
 local g = love.graphics
 
-return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,drawFlameProjectile)
+return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,flames)
   local clips, images, quads = {}, {}, {}
   local white={1,1,1}
   local triColors={{1,.25,.1},{.35,.8,1},{1,.9,.15}}
@@ -962,17 +962,12 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end
       end)
     end
+    if fx then flames.collect(s,add) end
     for _,p in ipairs(w.projectiles) do
       local t=kernel.sim.config(lib.moves[p.key])
-      local progress=(p.distance or 0)/math.max(1,p.range or t.range or 1)
-      local height=0
-      if t.ground_seconds then
-        -- Lower the artwork to the ground plane over the last half of flight.
-        height=math.max(0,2*progress-1)^2*kernel.sim.projectileGroundLift(w,p)
-      end
-      local ex,ey=emitters.offset(p.emission,p.distance)
-      p.fxX,p.fxY=p.x+ex,p.y+height+ey-(t.arc_height and t.arc_height*math.sin(math.pi*progress)or 0)
-      add(p.x+ex,p.y+height+ey,function(x,y)
+      local px,py,progress,arc=emitters.projectilePosition(w,p,t,kernel.sim)
+      p.fxX,p.fxY=px,py
+      add(px,py+arc,function(x,y)
         if p.shockwave then
           g.setColor(1,.95,.65,.9);g.setLineWidth(2);local angle=math.atan2(p.dy,p.dx)
           g.arc('line','open',x,y,7,angle-1,angle+1);return
@@ -1004,9 +999,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if t.arc_height then
           g.setColor(.14,.10,.06,.5)
           g.ellipse("fill",x,y+kernel.sim.projectileGroundOffset(w,p),4,2)
-          y=y-t.arc_height*math.sin(math.pi*progress)
+          y=y-arc
         end
-        if fx and drawFlameProjectile(p,x,y,progress,t) then return end
+        if fx and flames.profile(p) then return end
         if t.projectile_scale then g.translate(x,y);g.scale(t.projectile_scale,t.projectile_scale);x,y=0,0 end
         local clip=lib.effects[t.projectile_variant or tostring(t.projectile)]
         if clip then

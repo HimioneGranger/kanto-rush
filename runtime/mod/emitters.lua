@@ -31,4 +31,12 @@ function E.offset(emission,distance)
  local amount=math.max(0,1-math.max(0,distance)/emission.distance)
  return emission.x*amount,emission.y*amount
 end
+-- Visual origin of the projectile, including the mouth anchor and landing arc.
+function E.projectilePosition(w,p,t,sim)
+  local progress=(p.distance or 0)/math.max(1,p.range or t.range or 1)
+  local ex,ey=E.offset(p.emission,p.distance)
+  local height=t.ground_seconds and math.max(0,2*progress-1)^2*sim.projectileGroundLift(w,p) or 0
+  local arc=t.arc_height and t.arc_height*math.sin(math.pi*progress) or 0
+  return p.x+ex,p.y+ey+height-arc,progress,arc
+end
 return E
