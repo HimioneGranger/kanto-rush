@@ -156,20 +156,19 @@ return function(kernel,lib,VFX,ground)
       local recipe=lib.moves[p.key]
       local t=kind(recipe)
       local x,y=p.fxX or p.x,p.fxY or p.y
+      local ramp=t=="FIRE" and name(recipe)=="WILL_O_WISP" and P.GHOST or VFX.palette(t)
       local glow=glowFor[t]
       if glow then
         local flicker=t=="FIRE" and (fx.rng:random()*1.5) or 0
         local groundY=p.grounded and y+2 or p.y+S.projectileGroundOffset(w,p)
-        local ramp=VFX.palette(t)
         fx:live_glow(x,y,glow[1]+flicker,ramp[math.min(#ramp,2)],glow[2]*(p.grounded and .8 or 1),groundY)
       end
       local rate=(trailRate[t] or 0)*density
       local chance=rate*dt
       while chance>0 do
         if fx.rng:random()<chance then
-          local ramp=VFX.palette(t)
           if t=="FIRE" then
-            fx:emit{x=x,y=y,z=0,n=1,speed={2,12},vz={10,34},life={.22,.45},ramp=P.FIRE,size={1,2},shrink=true,jitter=2}
+            fx:emit{x=x,y=y,z=0,n=1,speed={2,12},vz={10,34},life={.22,.45},ramp=ramp,size={1,2},shrink=true,jitter=2}
             if fx.rng:random()<.15 then fx:emit{x=x,y=y,z=1,n=1,kind="puff",speed={1,4},vz={8,16},drag=2,life={.4,.6},ramp=P.SMOKE,grow={1,2},alpha=.35} end
           elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=P.ELECTRIC,add=true}
           elseif t=="WATER" then fx:emit{x=x,y=y,z=0,n=1,speed={4,12},vz={0,20},gravity=200,life={.2,.35},ramp=P.SPLASH,jitter=2}

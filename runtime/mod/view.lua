@@ -8,7 +8,7 @@ local OwSprites = require("src.core.game3.ow_sprites")
 local BattleUI = require("src.core.game3.battle.ui")
 local g = love.graphics
 
-return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot)
+return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,drawFlameProjectile)
   local clips, images, quads = {}, {}, {}
   local white={1,1,1}
   local triColors={{1,.25,.1},{.35,.8,1},{1,.9,.15}}
@@ -1006,6 +1006,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           g.ellipse("fill",x,y+kernel.sim.projectileGroundOffset(w,p),4,2)
           y=y-t.arc_height*math.sin(math.pi*progress)
         end
+        if fx and drawFlameProjectile(p,x,y,progress,t) then return end
         if t.projectile_scale then g.translate(x,y);g.scale(t.projectile_scale,t.projectile_scale);x,y=0,0 end
         local clip=lib.effects[t.projectile_variant or tostring(t.projectile)]
         if clip then

@@ -274,7 +274,7 @@ local AttackIndicator = module("attack_indicator.lua")(kernel,Vines,RockTerrain,
 local SpriteFitting = module("sprite_fitting.lua")(kernel)
 Misty.attachFeed=module("combat_feed.lua")
 local CombatControls=module("combat_controls.lua")(kernel,Loadout,Items,HudStyle)
-local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot)
+local view = module("view.lua")(mod,library,kernel,ground,Items,Cinematic,Impact,Transfer,AimIndicator,Vines,Electric,Emitters,AttackIndicator,SpriteFitting,SetupMoves,ZoneMoves,TrickMoves,FinisherMoves,CombatControls,ComplexMoves,Misty.Stats,Misty.Status,Misty.Flow,Misty.Shots,Misty.Ground,Water,Misty.Highlight,Misty.Vermilion,Misty.Finale,module("confusion_view.lua"),Misty.TowerGhost,module("safari_view.lua"),Misty.Safari.pilot,module("flame_projectiles.lua"))
 module("old_man.lua")(mod,library,kernel,SoundBank,CombatAudio,Misty.Capture,Misty.Highlight)
 module("sleeping_snorlax.lua")(mod,view.fieldBody)
 module("pokedex_fieldwork.lua")(mod,EncounterPolicy,module("pokedex_habitats.lua"))
