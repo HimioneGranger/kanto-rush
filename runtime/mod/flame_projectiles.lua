@@ -3,14 +3,15 @@
 -- snaps to game pixels and maps temperature to a palette.
 local g = love.graphics
 local Flame = {}
-local dt, resolution, velocityRange = 1/60, 2, 128
+local solverHz, appearanceHz = 60, 8
+local dt, resolution, velocityRange = 1/solverHz, 2, 128
 local empty = {}
 local profiles = {
-  EMBER        = {size=160, radius=2.3, jet=30},
-  FLAMETHROWER = {size=320, radius=3.5, jet=86, spread=3.2},
-  FIRE_BLAST   = {size=112, radius=5.0, jet=50, spokes=true},
-  WILL_O_WISP  = {size=96,  radius=4.2, jet=18, palette=1},
-  SACRED_FIRE  = {size=112, radius=5.1, jet=48, palette=2},
+  EMBER        = {radius=2.3, jet=30},
+  FLAMETHROWER = {radius=3.5, jet=86, spread=3.2},
+  FIRE_BLAST   = {travels=true, radius=5.0, jet=50, spokes=true},
+  WILL_O_WISP  = {travels=true, radius=4.2, jet=18, palette=1},
+  SACRED_FIRE  = {travels=true, radius=5.1, jet=48, palette=2},
 }
 
 function Flame.profile(p)
@@ -30,24 +31,32 @@ local function shaders()
   advance = g.newShader([[
     extern Image inlet;
     extern vec2 origin, shift;
-    extern float span, clock;
+    extern float span, oldSpan, clock;
     vec4 gas(Image field, vec2 uv) {
       if (min(uv.x,uv.y) < 0.0 || max(uv.x,uv.y) >= 1.0) return vec4(0.,0.,0.5,0.5);
       return Texel(field,uv);
     }
+    // Curl of sin(x + 0.8 sin(y)) sin(y). The bend and the independent
+    // orientations keep the eddies from lining up in rows across the arena.
+    vec2 eddy(vec2 phase) {
+      float sy=sin(phase.y), cy=cos(phase.y);
+      float bent=phase.x+0.8*sy, slope=cos(bent)*sy;
+      return vec2(cy*(sin(bent)+0.8*slope),-slope);
+    }
     vec4 effect(vec4 color, Image field, vec2 uv, vec2 screen) {
       vec2 world = origin + uv*span;
-      vec2 oldUV = uv + shift/span;
+      vec2 oldUV = (uv*span + shift)/oldSpan;
       vec2 velocity = (gas(field,oldUV).ba - 0.5)*256.0;
       // Curl of two traveling stream functions. The two scales roll the edge
       // of a rising plume into vortices and break the thinner tongues apart.
-      vec2 a = world*0.19 + vec2(-clock*3.4,clock*5.6);
-      vec2 b = world*0.43 + vec2(clock*4.1,clock*8.2);
+      mat2 coarse = mat2(0.8,0.6,-0.6,0.8);
+      mat2 fine = mat2(0.96,-0.28,0.28,0.96);
+      vec2 a = (world*coarse)*0.19 + vec2(-clock*3.4,clock*5.6);
+      vec2 b = (world*fine)*0.43 + vec2(clock*4.1,clock*8.2);
       b += 1.6*vec2(sin(clock*2.1),cos(clock*2.6));
-      vec2 curl = 38.0*vec2(sin(a.x)*cos(a.y),-cos(a.x)*sin(a.y))
-                + 17.0*vec2(sin(b.x)*cos(b.y),-cos(b.x)*sin(b.y));
+      vec2 curl = 38.0*(coarse*eddy(a)) + 17.0*(fine*eddy(b));
       vec2 air = curl + vec2(0.0,-30.0);
-      vec2 back = oldUV - (velocity + air)/(60.0*span);
+      vec2 back = oldUV - (velocity + air)/(60.0*oldSpan);
       vec4 prev = gas(field,back);
       vec4 feed = Texel(inlet,uv);
       // Fuel-rich pockets burn brightest as they entrain fresh air. Vary the
@@ -111,25 +120,43 @@ local function stamp(x,y,radius,vx,vy,strength)
   g.draw(quad,x,y,0,radius,radius)
 end
 
-local function simulate(f)
-  local spec, size = f.profile, f.profile.size
-  -- Follow the live sources in arena space. Translate the old field by the
-  -- exact origin delta so a moving caster or camera cannot drag the wake.
-  local x,y = f.x,f.y
-  if #f.sources>0 then
-    x=math.floor((f.left+f.right-size)/2)
-    y=math.floor((f.top+f.bottom-size)/2)-8
-    -- Only shade the portion of the grid reached by this cast and its wake.
-    f.minX=math.min(f.minX or f.left,f.left); f.maxX=math.max(f.maxX or f.right,f.right)
-    f.minY=math.min(f.minY or f.top,f.top); f.maxY=math.max(f.maxY or f.bottom,f.bottom)
+local function recycle(size,pair)
+  if idle[size] then
+    for _,canvas in ipairs(pair) do canvas:release() end
+  else
+    idle[size]=pair
   end
-  local left=math.max(0,math.floor(f.minX-x)-40)
-  local top=math.max(0,math.floor(f.minY-y)-48)
-  local right=math.min(size,math.ceil(f.maxX-x)+40)
-  local bottom=math.min(size,math.ceil(f.maxY-y)+40)
-  g.setScissor()
-  if not f.pair then f.pair=targets(size) end
-  local pair, inlet = f.pair, inlets[size]
+end
+
+-- Keep the last second of source positions (plus the previous second while
+-- the current one fills). The wake cools in under a second. A halo gives
+-- rising and sideways gas room beyond both the old and the current sources.
+local function domain(f)
+  local epoch=math.floor((f.tick-1)/solverHz)
+  if epoch~=f.epoch then
+    f.previous,f.recent,f.epoch=f.recent,nil,epoch
+  end
+  if #f.sources>0 then
+    local r=f.recent or {left=f.left,right=f.right,top=f.top,bottom=f.bottom}
+    r.left,r.right=math.min(r.left,f.left),math.max(r.right,f.right)
+    r.top,r.bottom=math.min(r.top,f.top),math.max(r.bottom,f.bottom)
+    f.recent=r
+  end
+  local r=f.recent or f.previous
+  local old=f.previous or r
+  local left,right=math.min(r.left,old.left),math.max(r.right,old.right)
+  local top,bottom=math.min(r.top,old.top),math.max(r.bottom,old.bottom)
+  local halo=96
+  local size=64*math.ceil((math.max(right-left,bottom-top)+2*halo)/64)
+  return math.floor((left+right-size)/2),math.floor((top+bottom-size)/2),size
+end
+
+local function simulate(f)
+  local spec=f.profile
+  local x,y,size=domain(f)
+  local previous,oldSize=f.pair,f.size
+  if oldSize~=size then f.pair=targets(size) end
+  local pair,inlet=f.pair,inlets[size]
   g.setCanvas(inlet); g.clear(.5,.5,0,0)
   g.origin(); g.scale(resolution); g.translate(-x,-y)
   g.setBlendMode("alpha","alphamultiply"); g.setShader(inject)
@@ -148,15 +175,43 @@ local function simulate(f)
       end
     end
   end
-  g.origin(); g.setCanvas(pair[2]); g.clear(0,0,.5,.5)
-  g.setScissor(left*resolution,top*resolution,(right-left)*resolution,(bottom-top)*resolution)
+  g.origin(); g.setCanvas(pair[2])
   g.setBlendMode("replace","premultiplied")
   g.setShader(advance); advance:send("inlet",inlet)
   advance:send("origin",{x,y}); advance:send("shift",{x-(f.x or x),y-(f.y or y)})
-  advance:send("span",size); advance:send("clock",f.age+f.phase)
-  g.setColor(1,1,1,1); g.draw(pair[1])
+  advance:send("span",size); advance:send("oldSpan",oldSize or size)
+  advance:send("clock",f.tick*dt+f.phase)
+  g.setColor(1,1,1,1)
+  local input=(previous or pair)[1]
+  local scale=size/(oldSize or size)
+  g.draw(input,0,0,0,scale,scale)
+  if previous and previous~=pair then recycle(oldSize,previous) end
   pair[1],pair[2]=pair[2],pair[1]
-  f.x,f.y=x,y
+  f.x,f.y,f.size=x,y,size
+end
+
+-- Publish palette-mapped frames on the battle clock. A solitary traveling
+-- shot carries its held image. A multi-source jet or a cooling wake holds
+-- its frame in arena space, including while the camera moves.
+local function present(f)
+  local index=math.floor((f.tick-1)*appearanceHz/solverHz)
+  local source=f.profile.travels and #f.sources==1 and f.sources[1]
+  if index~=f.frameIndex then
+    if not f.frame or f.frame:getWidth()~=f.size then
+      if f.frame then f.frame:release() end
+      f.frame=g.newCanvas(f.size,f.size,{dpiscale=1})
+      f.frame:setFilter("nearest","nearest")
+    end
+    g.setCanvas(f.frame); g.clear(0,0,0,0)
+    g.setShader(display); display:send("span",f.size); display:send("palette",f.profile.palette or 0)
+    g.draw(f.pair[1],0,0,0,1/resolution)
+    f.frameIndex,f.frameX,f.frameY=index,f.x,f.y
+    f.offsetX,f.offsetY=0,0
+    f.anchor=source
+  end
+  if source and f.anchor and source.p==f.anchor.p then
+    f.offsetX,f.offsetY=source.x-f.anchor.x,source.y-f.anchor.y
+  end
 end
 
 local function step(s,projectiles,sim,emitters)
@@ -172,7 +227,7 @@ local function step(s,projectiles,sim,emitters)
       local field
       for _,f in ipairs(layers) do if f.cast==cast and f.profile==spec then field=f; break end end
       if not field then
-        field={cast=cast,profile=spec,sources={},age=0,phase=((cast.id or 0)%47)*.37,
+        field={cast=cast,profile=spec,sources={},tick=0,phase=((cast.id or 0)%47)*.37,
           left=math.huge,top=math.huge,right=-math.huge,bottom=-math.huge}
         layers[#layers+1]=field
       end
@@ -189,14 +244,15 @@ local function step(s,projectiles,sim,emitters)
   shaders()
   for i=#layers,1,-1 do
     local f=layers[i]
-    f.age=f.age+dt
+    f.tick=f.tick+1
     f.cooling=#f.sources>0 and 0 or (f.cooling or 0)+dt
     if f.cooling>.55 then
-      local size=f.profile.size
-      if not idle[size] then idle[size]=f.pair else for _,c in ipairs(f.pair) do c:release() end end
+      recycle(f.size,f.pair)
+      f.frame:release()
       table.remove(layers,i)
     else
       simulate(f)
+      present(f)
     end
   end
   g.pop()
@@ -217,11 +273,10 @@ end
 
 function Flame.collect(s,add)
   for _,f in ipairs(s.flameFields or empty) do
-    local size=f.profile.size
-    add(f.x+size/2,f.sortY,function(x,y)
-      g.setShader(display); display:send("span",size); display:send("palette",f.profile.palette or 0)
+    local left,top=f.frameX+f.offsetX,f.frameY+f.offsetY
+    add(left+f.frame:getWidth()/2,f.sortY,function(x,y)
       g.setColor(1,1,1,1)
-      g.draw(f.pair[1],math.floor(x-size/2+.5),math.floor(y+f.y-f.sortY+.5),0,1/resolution)
+      g.draw(f.frame,math.floor(x-f.frame:getWidth()/2+.5),math.floor(y+top-f.sortY+.5))
     end,f.sortY)
   end
 end
