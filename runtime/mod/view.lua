@@ -993,8 +993,13 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if t.projectile_art=="stock_orb" then complexMoves.orb(p,x,y);return end
         if t.projectile_art=="electric_orb" then electric.orb(x,y,p.age);return end
         if p.grounded then
-          g.setColor(1,.32,.08,.38)
+          local blend,alphaMode=g.getBlendMode()
+          g.setBlendMode("add","alphamultiply")
+          g.setColor(1,.55,0,.25)
           g.ellipse("fill",x,y+3,5,2)
+          g.setColor(1,.55,0,.20)
+          g.ellipse("fill",x,y+3,3,1)
+          g.setBlendMode(blend,alphaMode)
         end
         if t.arc_height then
           g.setColor(.14,.10,.06,.5)

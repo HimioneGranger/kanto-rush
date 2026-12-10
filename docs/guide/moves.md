@@ -128,7 +128,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-fissure"></a>**Fissure** | Ground · Physical | 39 | 7 | Lay a lasting ground crack that erupts when a foe steps on it. |
 | <a name="move-flail"></a>**Flail** | Normal · Physical | 10 | 1.2 | Flail more fiercely as your remaining HP gets lower. |
 | <a name="move-flame-wheel"></a>**Flame Wheel** | Fire · Physical | 20 | 1.75 | Rush forward wreathed in flame, with a chance to burn on contact. |
-| <a name="move-flamethrower"></a>**Flamethrower** | Fire · Special | 1.4 per 0.06 s | 1.5 | Hold to spray flames. Each shot spends stamina and pushes its target 5 px on hit. |
+| <a name="move-flamethrower"></a>**Flamethrower** | Fire · Special | 1.4 per 0.06 s | 1.5 | Hold to spray flames. Each shot spends stamina and rolls its own range from 90 to 150 px. Hits push the target 5 px. |
 | <a name="move-flash"></a>**Flash** | Normal · Status | 18 | 10 | Flash the battlefield to stun every visible foe for one second. |
 | <a name="move-flatter"></a>**Flatter** | Dark · Status | 17 | 4.5 | Disorient a foe at the risk of strengthening its special attacks. |
 | <a name="move-fly"></a>**Fly** | Flying · Physical | 26 | 5.5 | Take flight for 1.2 seconds, steer while aloft, then strike foes within 28 px of landing. Takeoff and descent are vulnerable. |
