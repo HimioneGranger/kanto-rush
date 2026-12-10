@@ -995,9 +995,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if p.grounded then
           local blend,alphaMode=g.getBlendMode()
           g.setBlendMode("add","alphamultiply")
-          g.setColor(1,.55,0,.25)
+          g.setColor(1,.55,0,.125)
           g.ellipse("fill",x,y+3,5,2)
-          g.setColor(1,.55,0,.20)
+          g.setColor(1,.55,0,.10)
           g.ellipse("fill",x,y+3,3,1)
           g.setBlendMode(blend,alphaMode)
         end
