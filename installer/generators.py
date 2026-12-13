@@ -7,6 +7,8 @@ from pathlib import Path
 
 from combat.rom import FIRERED_SHA1, RESCUE_SHA1
 
+MENU_ART = ("assets/menu.png", "assets/launcher.png", "assets/launcher.ico")
+
 
 def hash_parts(parts):
     digest = hashlib.sha256()
@@ -46,7 +48,7 @@ def mod_source(name):
         return False
     return not (name.startswith(("field-", "assets/body/", "assets/effects/", "assets/shiny/"))
                 or name in {"library.lua", "kernel.lua", "combat_audio_profiles.lua", "kanto-backdrop.json",
-                            "lab/catalog.lua", "lab/species.png", "assets/menu.png", "assets/shiny-stars.png",
+                            "lab/catalog.lua", "lab/species.png", *MENU_ART, "assets/shiny-stars.png",
                             "assets/pidgey-shadow-flight.png", "assets/single-pin.png", "assets/single-seed.png"})
 
 
@@ -120,8 +122,10 @@ def output_group(name):
     file = name.removeprefix("mods/kanto_field/")
     if file.startswith("assets/shiny/"):
         return "shiny"
+    if file in MENU_ART:
+        return "menu"
     return {
-        "lab/catalog.lua": "catalog", "lab/species.png": "portraits", "assets/menu.png": "menu",
+        "lab/catalog.lua": "catalog", "lab/species.png": "portraits",
         "combat_audio_profiles.lua": "audio", "field-species-scales.lua": "scales",
         "kernel.lua": "kernel", "kanto-backdrop.json": "backdrop",
         "assets/pidgey-shadow-flight.png": "shadow", "assets/shiny-stars.png": "stars",

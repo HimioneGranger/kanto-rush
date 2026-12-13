@@ -25,8 +25,10 @@ class GeneratedUpdateTest(unittest.TestCase):
     def test_menu_art_follows_title_import_and_has_its_own_output(self):
         from PIL import Image
         name = receipt.MOD + "/assets/menu.png"
-        self.assertFalse(mod_source("assets/menu.png"))
-        self.assertEqual(output_group(name), "menu")
+        generated = {name, receipt.MOD + "/assets/launcher.png", receipt.MOD + "/assets/launcher.ico"}
+        for path in generated:
+            self.assertFalse(mod_source(path.removeprefix(receipt.MOD + "/")))
+            self.assertEqual(output_group(path), "menu")
         logo = "firered/data/generated/gba/intro/title_logo.png"
 
         def fake_import(*args):
@@ -45,13 +47,20 @@ class GeneratedUpdateTest(unittest.TestCase):
             return changes
 
         with patch.object(assets, "native_import", side_effect=fake_import):
-            self.assertEqual(generate("firered"), {logo, name})
+            self.assertEqual(generate("firered"), {logo, *generated})
         with Image.open(self.stage / name) as atlas:
             self.assertEqual(atlas.size, (480, 416))
             logo_pixels = atlas.crop((0, 160, 240, 224))
             self.assertEqual(logo_pixels.getpixel((120, 32)), (0, 255, 0, 255))
             self.assertEqual(logo_pixels.getchannel("R").getextrema(), (0, 0))
         self.assertEqual(generate("menu"), set())
+        with Image.open(self.mod / "assets/launcher.png") as image:
+            self.assertEqual(image.size, (512, 512))
+            self.assertEqual(image.getchannel("A").getextrema(), (0, 255))
+        with Image.open(self.mod / "assets/launcher.ico") as image:
+            self.assertTrue({(16, 16), (32, 32), (256, 256)} <= image.ico.sizes())
+        (self.mod / "assets/launcher.png").unlink()
+        self.assertEqual(generate("menu"), {receipt.MOD + "/assets/launcher.png"})
 
     def test_compiler_changes_publish_only_new_changed_and_retired_outputs(self):
         names = ["library.lua", "field-effects-pack-0.lua", "field-effects-pack-1.lua",

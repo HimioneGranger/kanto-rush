@@ -87,4 +87,4 @@ When a Pokémon learns a move, you can decline immediate assignment and equip it
 
 Under **Option**, **Controls** lets you rebind the engine’s navigation buttons. Combat has the dedicated move and aiming inputs above. **Speed** groups text and game-speed settings. **Audio** includes separate music and sound-effect volume. **Video** holds window mode, layout, frame-rate and sync options. **Graphics** holds frame and shader choices, and **Extras** includes zoom.
 
-For a separate test save, pass `--identity kanto-rush-test` to the OS Setup script. Open the Play launcher with `kanto-rush-test` in its name for that save, or the regular Play launcher for your story save. [Installation](../../README.MD#set-up-and-play) · [Party sharing](../../runtime/mod/party_share.lua)
+For a separate test save, pass `--identity kanto-rush-test` to the OS Setup script. Open `Play-Kanto-Rush-test` for that save, or the regular Play launcher for your story save. [Test profiles](../development.md#set-up-a-development-profile) · [Party sharing](../../runtime/mod/party_share.lua)

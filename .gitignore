@@ -4,6 +4,8 @@ __pycache__/
 *.py[cod]
 *.gba
 .DS_Store
+Thumbs.db
+desktop.ini
 /ROMs/*
 !/ROMs/README.md
 /Play-macOS.command
@@ -12,3 +14,9 @@ __pycache__/
 /Play-macOS-kanto-rush-*.command
 /Play-Windows-kanto-rush-*.cmd
 /Play-Linux-kanto-rush-*.sh
+/Play-Kanto-Rush.command
+/Play-Kanto-Rush.lnk
+/Play-Kanto-Rush.desktop
+/Play-Kanto-Rush-*.command
+/Play-Kanto-Rush-*.lnk
+/Play-Kanto-Rush-*.desktop

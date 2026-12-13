@@ -1,6 +1,6 @@
 # Describing and testing a gameplay change
 
-[Player guide](README.md) · [Setup and verification](../../README.MD#set-up-and-play) · [Contributor instructions](../../AGENTS.md)
+[Player guide](README.md) · [Setup and verification](../development.md#verify-a-change) · [Contributor instructions](../../AGENTS.md)
 
 You can describe an implementable change in game terms. Give the starting situation, the action you take, and what a player should see afterward. A map, a roster slot, a distance or an exact HP threshold often tells the developer more than a guess about which file caused the behavior.
 
@@ -38,6 +38,6 @@ For a probability change, specify what counts as **one attempt**. A pellet, a wh
 
 ## Playing a test on a separate save
 
-Run the [OS Setup script](../../README.MD#set-up-and-play) with `--identity kanto-rush-test` to create a separate profile. Open the Play launcher with `kanto-rush-test` in its name to use that profile. Use the regular Play launcher for your usual game. For the command-line launcher, the identity option goes **before** the action, as in `python play.py --identity kanto-rush-test play`.
+Run the [OS Setup script](../development.md#set-up-a-development-profile) with `--identity kanto-rush-test` to create a separate profile. Open `Play-Kanto-Rush-test` to use that profile. Use the regular Play launcher for your usual game. For the command-line launcher, the identity option goes **before** the action, as in `python play.py --identity kanto-rush-test play`.
 
 Setup’s automated check starts a new game and plays the first rival fight. For a change to Koga, a Safari throw or a late ferry quest, also test the named encounter and record the outcome. An agent can report which cases it exercised and give a player the starting conditions for the ones that need a controller or a later save. [Verification route](../../runtime/verify.lua)

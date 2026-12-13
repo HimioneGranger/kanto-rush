@@ -5,11 +5,12 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import play
+from installer.launch import prepare_zip_updates
 from installer.love import install_love
+from installer.shortcuts import desktop_shortcut, wants_shortcut, write_launcher
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,32 +47,6 @@ def prepare_python():
     return python
 
 
-def write_launcher(identity):
-    suffix = "" if identity == "kanto-rush" else f"-{identity}"
-    if os.name == "nt":
-        name = f"Play-Windows{suffix}.cmd"
-        script = (
-            '@echo off\r\nsetlocal\r\npushd "%~dp0" || exit /b 1\r\n'
-            f'".venv\\Scripts\\python.exe" -m installer.launch {identity}\r\n'
-            'set "result=%errorlevel%"\r\npopd\r\nif not "%result%"=="0" pause\r\nexit /b %result%\r\n'
-        )
-    else:
-        name = f"Play-macOS{suffix}.command" if sys.platform == "darwin" else f"Play-Linux{suffix}.sh"
-        script = (
-            '#!/bin/sh\ncd "$(dirname "$0")" || exit 1\n'
-            f"exec .venv/bin/python -m installer.launch {identity}\n"
-        )
-    with tempfile.NamedTemporaryFile(dir=ROOT, delete=False) as out:
-        tmp = Path(out.name)
-    try:
-        tmp.write_bytes(script.encode("ascii"))
-        tmp.chmod(0o755)
-        tmp.replace(ROOT / name)
-    finally:
-        tmp.unlink(missing_ok=True)
-    return name
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -84,6 +59,10 @@ def main():
     )
     parser.add_argument(
         "--force", action="store_true", help="Rebuild an already verified installation"
+    )
+    parser.add_argument(
+        "--desktop-shortcut", action=argparse.BooleanOptionalAction,
+        help="Create a desktop shortcut or skip it (default: ask during interactive setup)",
     )
     args = parser.parse_args()
     if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", args.identity):
@@ -114,8 +93,17 @@ def main():
             if args.force:
                 command.append("--force")
             subprocess.run(command, check=True)
-            name = write_launcher(args.identity)
-        print(f"To play, open {name} in {ROOT}.", flush=True)
+            profile = play.profile_root() / args.identity
+            launcher = write_launcher(ROOT, profile)
+            prepare_zip_updates(offline=args.engine_source is not None)
+        print(f"To play, open {launcher.name} in {launcher.parent}.", flush=True)
+        if launcher.suffix != ".cmd" and wants_shortcut(args.desktop_shortcut, launcher.stem):
+            try:
+                shortcut = desktop_shortcut(launcher, profile)
+                print(f"Desktop shortcut ready: {shortcut}", flush=True)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                print(f"Couldn't create the desktop shortcut. {error} You can still play from the game folder.",
+                      file=sys.stderr)
     except subprocess.CalledProcessError as error:
         parser.exit(
             1,

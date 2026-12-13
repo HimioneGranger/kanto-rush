@@ -7,6 +7,7 @@ import re
 import ssl
 import subprocess
 import sys
+import tempfile
 from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import quote
@@ -15,6 +16,10 @@ from urllib.request import urlopen
 from installer.receipt import RECEIPT, direct_sources, input_stamps, matches_build
 from play import ROOT, locked, profile_root
 
+PUBLISHED_REPO = "https://github.com/imp-tea/kanto-rush.git"
+PUBLISHED_BRANCH = "main"
+ZIP_PENDING = "zip-update-pending"
+
 
 def git(*args, timeout=10):
     return subprocess.run(
@@ -22,6 +27,58 @@ def git(*args, timeout=10):
         stdin=subprocess.DEVNULL, timeout=timeout,
         env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
     ).stdout.strip()
+
+
+def attach_zip(timeout):
+    """Attach only Git metadata, leaving every file from the ZIP in place."""
+    with tempfile.TemporaryDirectory(dir=ROOT / "build", prefix="zip-") as tmp:
+        clone = Path(tmp) / "source"
+        git("-c", "credential.helper=", "clone", "--quiet", "--no-checkout", "--no-tags",
+            "--single-branch", "--branch", PUBLISHED_BRANCH, PUBLISHED_REPO, str(clone),
+            timeout=timeout)
+        metadata = clone / ".git"
+
+        def snapshot(*args):
+            return git("--git-dir", str(metadata), "--work-tree", str(ROOT), *args)
+
+        # ZIP extractors don't always preserve executable bits. Git still checks
+        # the actual file contents, including the project's line-ending rules.
+        snapshot("config", "--local", "core.filemode", "false")
+        # A player may have downloaded the ZIP before the latest push. Populate
+        # only the temporary index from Git, never stage any of the player's files.
+        for revision in snapshot("rev-list", "--first-parent", "HEAD").splitlines():
+            snapshot("read-tree", revision)
+            if snapshot("diff", "--name-only", "-z", "--no-ext-diff", "--no-textconv", revision, "--"):
+                continue
+            if snapshot("ls-files", "--others", "--exclude-standard", "-z"):
+                continue
+            snapshot("update-ref", "HEAD", revision)
+            if os.path.lexists(ROOT / ".git"):
+                return False
+            metadata.rename(ROOT / ".git")
+            return True
+        return False
+
+
+def prepare_zip_updates(*, offline=False, retry=False):
+    """Called under the build lock. An unavailable remote must never block play."""
+    if os.path.lexists(ROOT / ".git"):
+        return
+    pending = ROOT / "build" / ZIP_PENDING
+    try:
+        pending.touch()
+        if offline:
+            return
+        print("Checking this download for automatic updates…", flush=True)
+        connected = attach_zip(timeout=10 if retry else 120)
+        pending.unlink(missing_ok=True)
+        if connected:
+            print("Automatic updates are ready.", flush=True)
+        else:
+            print("This folder doesn't match a published Kanto Rush download. "
+                  "Your files are unchanged. Run Setup again with the original files to enable updates.")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        print("Couldn't connect to Kanto Rush updates. Play will try again next time.")
 
 
 def checkout():
@@ -72,8 +129,8 @@ def setup(identity):
         command = ["cmd.exe", "/d", "/c", "Setup-Windows.cmd"]
     else:
         script = "Setup-macOS.command" if sys.platform == "darwin" else "Setup-Linux.sh"
-        command = [ROOT / script]
-    subprocess.run([*command, "--identity", identity], cwd=ROOT, check=True)
+        command = ["bash", ROOT / script]
+    subprocess.run([*command, "--identity", identity, "--no-desktop-shortcut"], cwd=ROOT, check=True)
 
 
 def needs_setup(identity):
@@ -89,6 +146,11 @@ def needs_setup(identity):
 
 def check_update(identity):
     automatic = identity == "kanto-rush"
+    if not os.path.lexists(ROOT / ".git") and (ROOT / "build" / ZIP_PENDING).is_file():
+        with locked(ROOT / "build"):
+            prepare_zip_updates(retry=True)
+        if not os.path.lexists(ROOT / ".git"):
+            return
     state = checkout()
     if not state:
         return

@@ -33,6 +33,7 @@ def native_import(run_love, executable, engine, stage, part, fr, pmd):
 def generate(stage, receipt, groups, changed, *, damaged, root, roms, engine, executable,
              engine_source, run_love):
     from installer.engine import engine_checkout
+    from installer.generators import MENU_ART
     from assemble import build_audio, build_backdrop, build_kernel, build_scales, flight_shadow, shiny_stars
     from lab_assets import build_catalog, build_portraits
     from menu_art import build_menu_art
@@ -153,7 +154,8 @@ def generate(stage, receipt, groups, changed, *, damaged, root, roms, engine, ex
         gba = "firered/data/generated/gba/pokemon/"
         if "menu" in groups or "firered/data/generated/gba/intro/title_logo.png" in outputs:
             build_menu_art(stage, mod)
-            result(MOD + "/assets/menu.png")
+            for name in MENU_ART:
+                result(MOD + "/" + name)
         if "catalog" in groups:
             build_catalog(mod, pmd.read_bytes())
             result(MOD + "/lab/catalog.lua")

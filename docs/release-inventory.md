@@ -2,9 +2,11 @@
 
 Audit of the normal FireRed demo, 3 December 2026. The reference is the installed `kanto-firered-demo` profile and the live working sources for mod 0.33.0. The outer repository was at `ff8de905958733a7fca54a2846c3957735c97e37` with uncommitted changes. An export of that commit alone would miss current gameplay code.
 
-**Combat library follow-up.** The source builder now reproduces the demo's combat records, starting loadouts and image pixels from the two local ROMs and the mod rules. The original audit below records where the earlier pipeline stopped. See the [build instructions and comparison results](../README.MD#build-the-combat-library).
+**Combat library follow-up.** The source builder now reproduces the demo's combat records, starting loadouts and image pixels from the two local ROMs and the mod rules. The original audit below records where the earlier pipeline stopped. See the [build instructions and comparison results](development.md#build-the-combat-library).
 
 **Runtime follow-up.** The source setup restores the audited engine tree, generates both import caches and builds the complete story mod. The 151 combat size profiles, 325 move-audio profiles, 120 sound cues and the backdrop matched the installed demo. The flight sprite uses two Rescue Team Pidgey poses per facing and an authored shadow palette. FireRed supplies the shiny stars. Both graphics matched the installed pixels. The 47 story maps reconstruct their original cells and event positions at startup. On macOS, a fresh profile completed Oak's introduction, the walk to the lab, starter selection and the first rival battle through normal controls. Native Windows and Linux verification remains open. See [setup and play](../README.MD#set-up-and-play).
+
+The [README artwork](development.md#readme-artwork) is a curated set of documentation images. The exclusion of screenshots and trailers in the original audit below applies to raw captures and production files.
 
 ## Clean-build comparison
 

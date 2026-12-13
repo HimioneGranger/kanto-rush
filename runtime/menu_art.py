@@ -100,6 +100,29 @@ def backdrop(colors):
     return image
 
 
+def launcher_icon():
+    """A small, high-contrast KR badge using the title's two letter treatments."""
+    art = Image.new("RGBA", (128, 128))
+    draw = ImageDraw.Draw(art)
+    draw.ellipse((5, 6, 125, 126), INK)
+    draw.ellipse((5, 2, 125, 122), "#ffb224")
+    draw.ellipse((7, 4, 123, 120), INK)
+    draw.pieslice((11, 8, 119, 116), 180, 360, "#c21837")
+    draw.pieslice((11, 8, 119, 116), 0, 180, "#3880d9")
+    draw.pieslice((12, 9, 116, 108), 180, 360, "#ff4332")
+    draw.pieslice((12, 9, 116, 108), 0, 180, "#e1f8ff")
+    draw.arc((16, 13, 112, 105), 214, 255, "#ffb656", 4)
+    draw.arc((16, 13, 112, 105), 214, 235, "#fff5bb", 4)
+    draw.polygon([(11, 56), (119, 48), (119, 70), (12, 78)], INK)
+    draw.ellipse((40, 37, 88, 86), INK)
+    draw.polygon([(0, 46), (39, 42), (38, 47)], "#ffdd31")
+    draw.polygon([(4, 52), (29, 49), (28, 52)], "#ff7620")
+    draw.polygon([(87, 79), (116, 76), (88, 84)], "#3985e5")
+    art.alpha_composite(lettering("K", 44, ICE), (6, 39))
+    art.alpha_composite(lettering("R", 44, FIRE), (56, 36))
+    return art.resize((512, 512), Image.Resampling.NEAREST)
+
+
 def build_menu_art(profile, mod):
     # The original Pokémon wordmark occupies the first 59 rows above the version badge.
     with Image.open(profile / "firered/data/generated/gba/intro/title_logo.png") as source:
@@ -128,3 +151,6 @@ def build_menu_art(profile, mod):
         tile(i, lettering(*args), small=True)
     (mod / "assets").mkdir(exist_ok=True)
     sheet.save(mod / "assets/menu.png")
+    icon = launcher_icon()
+    icon.save(mod / "assets/launcher.png")
+    icon.save(mod / "assets/launcher.ico", sizes=[(n, n) for n in (16, 24, 32, 48, 64, 128, 256)])

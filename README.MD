@@ -1,109 +1,123 @@
-# Kanto Rush
+<h1 align="center">
+  <img src="docs/images/kanto-rush.png" alt="Pokémon Kanto Rush" width="100%">
+</h1>
 
-Kanto Rush is a real-time field combat mod for FireRed. This checkout builds and runs the normal story demo (0.33.0) from your local FireRed and Red Rescue Team ROMs.
+<p align="center">
+  <strong>Remember your first battle in Oak’s lab? This time, you can dodge.</strong>
+</p>
 
-**[Open the player guide](https://imp-tea.github.io/kanto-rush/)** to search moves and passives, look up boss teams, or find a new encounter. The [Markdown edition](docs/guide/README.md) is included in every checkout.
+<p align="center">
+  Take direct control of your Pokémon in this real-time battle mod for <strong>Pokémon FireRed</strong>. Set the tall grass ablaze, soar over Kanto and catch all <strong>251 Pokémon</strong> from Generations I and II.
+</p>
+
+<p align="center">
+  <strong>🎮 Gamepad highly recommended</strong><br>
+  Keyboard play is possible, but we don’t recommend it. Twin sticks make it much easier to move and aim at once.
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/imp-tea/kanto-rush/archive/refs/heads/main.zip">Download ZIP</a></strong>
+  · <a href="#set-up-and-play">How to install</a>
+  · <a href="https://imp-tea.github.io/kanto-rush/">Player guide</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/oaks-lab.png">
+    <img src="docs/images/oaks-lab.gif" width="49%" alt="Charmander dodges Squirtle’s Tackle and counters with Scratch in Oak’s lab.">
+  </picture>
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/fire-spin.png">
+    <img src="docs/images/fire-spin.gif" width="49%" alt="At the Pokémon League, Charizard sidesteps a water attack and surrounds Blastoise with Fire Spin.">
+  </picture>
+</p>
 
 ## Set up and play
 
-1. Open the cloned `kanto-rush` folder. Copy your unzipped **Pokémon FireRed** and **Pokémon Mystery Dungeon: Red Rescue Team** files into [ROMs/](ROMs/README.md). Keep the `.gba` extension. Setup recognizes each game by checksum, so you can keep their original filenames.
-2. Run the Setup script for your system. Allow any system dependency installation prompts and leave the terminal open until it shows the Play launcher.
-3. Start the game using the OS-specific Play launcher that appears beside Setup. Play also works offline.
+You’ll need a **Windows, Mac or Linux computer**, internet for setup and your own copies of two Game Boy Advance games. No emulator is needed. Neither game is included. Use **US English version 1.0** of each.
 
-| System | Run once | To play |
-|---|---|---|
-| Windows | Double-click [Setup-Windows.cmd](Setup-Windows.cmd) | Double-click `Play-Windows.cmd` |
-| macOS | Double-click [Setup-macOS.command](Setup-macOS.command) | Double-click `Play-macOS.command` |
-| Linux | In the checkout, run [./Setup-Linux.sh](Setup-Linux.sh) | Run `./Play-Linux.sh` |
+- **Pokémon FireRed** supplies the world and story.
+- **Pokémon Mystery Dungeon: Red Rescue Team** supplies the Pokémon animations.
 
-**Tested on macOS.** A clean install reached the first rival battle. A manual test also confirmed that **Continue** loaded the saved game after rerunning Setup. Native Windows and Linux testing is planned for a future build.
+1. **[Download Kanto Rush](https://github.com/imp-tea/kanto-rush/archive/refs/heads/main.zip)** and unzip it. On Windows, right-click the ZIP and choose **Extract All**. Open the folder that contains **ROMs** and the three **Setup** files.
+2. **Copy both games into the [ROMs](ROMs/README.md) folder.** Unzip each game first. You should have two files ending in `.gba`. You don’t need to rename them.
+3. **Run Setup once.** Follow any installation prompts. Setup takes a few minutes and tests the first battle for you.
+   - **Windows** — Double-click `Setup-Windows.cmd`.
+   - **Mac** — Double-click `Setup-macOS.command`.
+   - **Linux** — Open a terminal in the game folder and run `bash Setup-Linux.sh`.
 
-First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet (Microsoft App Installer) for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
+**Want a desktop shortcut?** At the end of Setup, type **Y** and press **Enter** (Return on Mac) to create one. Press **Enter** on its own to skip.
 
-Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in your `kanto-rush` LÖVE profile and prints its location.
+**Open Play-Kanto-Rush** on your desktop or in the game folder. Look for the red and blue **KR** icon. It checks for updates automatically when you’re online. You can also play offline. Keep the game folder and both game files in place.
 
-Choose **Combat Lab** from the title menu for free practice with configurable fighters and four arenas. [Combat Lab controls and setup](docs/guide/combat-lab.md)
+*Story demo 0.33.0 has been tested on macOS. Windows and Linux testing is still pending.*
 
-To play the story, choose **New Game**, set **Skip Intro?**, **Randomize Starters?**, **Shuffle wild encounters?** and **Randomize trainer teams?** as desired, then choose **Start Game**. All four default to **No**. Finishing Oak’s introduction creates a new save profile in the bedroom. Choose **Continue** to load or delete a trainer. [Story save profiles](docs/guide/controls.md#story-save-profiles)
+## Pick your first fight
 
-Choose a starter in Oak’s lab. The first rival battle in the lab uses field combat. Keyboard **1–4** or controller **LB / RB / LT / RT** use the four equipped moves. **Space / A** dodges. Walking into grass on Route 1 can trigger wild encounters.
+**Start the story.** Select **New Game**. Leave all four options on **No** for the classic opening, or randomize starters, wild encounters or trainer teams.
 
-The regular Play launcher checks the current branch’s public GitHub upstream on startup. If your clean checkout is behind, Play fast-forwards it and runs Setup automatically before starting the game. If you already pulled or pushed the latest commit, Play compares the regular profile’s installation receipt with the game files in the checkout. It runs Setup when those inputs differ. Each profile has its own installation and receipt. Your regular story saves stay in place.
+**Jump straight into battle.** Choose **[Combat Lab](docs/guide/combat-lab.md) → Begin live combat**. Try any of the 251 Pokémon against up to three opponents in four arenas.
 
-Local edits, untracked source files, unpublished commits, detached HEADs and branches without a same-name GitHub upstream skip the update. Ignored files such as ROMs and saves can stay in place. If the update check is offline or Setup fails, Play tries to start the installed game. Named profiles such as `kanto-rush-dev` still offer published updates in a terminal and skip the check on noninteractive launches. If your launcher predates the update check, pull the changes and run Setup once to replace it. To install local development edits, run Setup for the intended profile.
+<p align="center">
+  <img src="docs/images/randomizer.png" width="49%" alt="New Game options with randomized starters, wild encounters and trainer teams enabled.">
+  <img src="docs/images/combat-lab.png" width="49%" alt="Combat Lab set up for Nidoking versus Vaporeon, Jolteon and Flareon.">
+</p>
 
-Setup records which inputs produced each set of installed files. A gameplay or menu edit stages the changed files and runs a short boot, save and Continue check. Edits to save profiles, starter selection or lab Poké Balls also run the story verification. Changes to the verification driver alone leave the installed game current.
+| Action | Gamepad (Xbox) | Keyboard |
+| --- | --- | --- |
+| OK / Back | A / B | Enter / Backspace |
+| Move | Left stick | WASD or arrow keys |
+| Aim in battle | Right stick | IJKL |
+| Use a move | LB, RB, LT, RT | 1, 2, 3, 4 |
+| Dodge | A | Space |
 
-Generated assets update independently. For example, a backdrop edit rebuilds the backdrop, and a shiny palette edit runs the shiny generator against the installed body sheets. Reordering an existing story loadout updates the library index from the installed move pools. A change to shared combat rules recompiles the combat pack. Its native sprite and effect decodes are cached locally in `build/native-combat/`. Setup checks the resulting files and updates dependent assets when their inputs change. Engine patches rebuild the patched engine. Changes affecting a native extractor also rerun the corresponding ROM import. Setup publishes changed files after verification and keeps story saves in place.
+You start locked on to your opponent. Try moving sideways when they charge, then close in and strike. [First battle and first catch](docs/guide/battle.md) · [All controls](docs/guide/controls.md)
 
-A first install or an installation without a usable receipt gets a full build. Pass `--force` for a full rebuild and verification, or `--identity kanto-rush-test` to install into a separate save profile with its own named Play launcher. The regular Play launcher opens `kanto-rush`. If an older test installation redirected that launcher and **Continue** disappeared, rerun Setup without an identity to reconnect it to your usual story slot.
+## Out in Kanto
 
-For manual setup, install Git, Python 3.10+, Pillow from `requirements.txt` and LÖVE 11.5. Run `python play.py setup` using that Python. To keep your ROMs elsewhere, append `--firered "path/to/FireRed.gba" --rescue-team "path/to/Red Rescue Team.gba"`. Use `python play.py play` to launch. The manual commands accept `--love "path/to/love"` and `--identity kanto-rush-test` **before** the action. For offline setup with dependencies already installed, pass `--engine-source "path/to/gen1recomp"` to the Setup script or after `play.py setup`. This must be a Git repository containing the pinned commit.
+<p align="center">
+  <img src="docs/images/route-22.png" width="49%" alt="Arcanine and Blastoise fight in burning grass on Route 22, with moves, HP and party controls visible.">
+  <img src="docs/images/safari-zone.png" width="49%" alt="Red sneaks up on Rhyhorn and Scyther beside the water in the Safari Zone.">
+</p>
 
-### Runtime verification and modifications
+- **[Use the terrain.](docs/guide/terrain.md)** Set tall grass on fire, douse it with Water Gun or send an electric attack through a puddle.
+- **[Fly over Kanto.](docs/guide/travel.md)** Take off, steer over the routes you’ve opened and pick your landing spot.
+- **[Sneak through the Safari Zone.](docs/guide/safari.md)** Approach from behind, aim your Safari Ball and throw before your target bolts.
+- **[Finish the Pokédex.](docs/guide/quests.md#evolving-without-a-trade)** Find the [wild Pokémon you’re missing](docs/guide/encounters.md) and evolve Pokémon like Haunter without trading.
 
-Run `play.py verify` with the same Python interpreter. It creates a disposable profile with no save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs, checks that exploration resumes, then restarts the game to verify save selection, quick saves, deletion, the shortened intro, randomized starters and saved wild encounter shuffles. Player saves stay in their original profile. The [verification driver](runtime/verify.lua) contains the route and controls. To check the 251-species roster, 256 wild shuffles, habitat report purchases, Pokédex Area maps, Oak’s postgame review and randomized trainer teams against an installation, run `python play.py --identity kanto-rush-dev verify --encounters`.
+## Need a hand?
 
-The [story engine patches](runtime/engine/) apply to upstream commit `d85a61768fd554c9fe7faa05a8fadab3ab783a63`. Setup checks the field engine tree and then the Ability Capsule tree (`500f520d65a63e502fbe41f0b94bf61ab773428a`) before applying the direct story startup changes. The three Ability Capsule edits accept the icon override in the item schema, retain it during item lookup and draw the selected icon in the bag. The upstream license is preserved with the patches. The command-line launcher and in-game title credit the original project.
+<details>
+<summary><strong>Setup can’t find my games</strong></summary>
 
-Edit [the mod scripts](runtime/mod/) for field gameplay and [the kernel](runtime/kernel/) for combat simulation. The [runtime assembler](runtime/assemble.py) builds the kernel and its size table, maps and graphics. Original map cells and event positions come from the player's FireRed import when the 47 story map edits load. [Authored backdrop rows](runtime/backdrop.json) reference locally imported tiles. The [audio generator](runtime/audio_profiles.py) binds imported FireRed sounds to the generated story moves. See the [release inventory](docs/release-inventory.md) for the broader publication work.
+Open the ROMs folder on your computer. Both files should be directly inside it, each ending in `.gba`. Unzip each game first. If Setup says a file is unrecognized, check the [supported game versions](ROMs/README.md). Renaming a file won’t change its version.
 
-## Build the combat library
+</details>
 
-Use Python 3.10 or newer and your own local copies of these two GBA ROMs. The builder checks both files before it writes any output.
+<details>
+<summary><strong>I can’t find or open Play-Kanto-Rush</strong></summary>
 
-| Input | Supported SHA-1 |
-|---|---|
-| Pokémon FireRed | `41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc` |
-| Pokémon Mystery Dungeon: Red Rescue Team | `9f4cfc5b5f4859d17169a485462e977c7aac2b89` |
+Look beside the Setup files. On Mac the name may end in `.command`. On Linux it may end in `.desktop`. If your Linux desktop asks, right-click the icon and choose **Allow Launching**. You can also run `./build/launchers/Play-Kanto-Rush.sh` from the game folder.
 
-Run these commands from the repository root. Replace the two ROM paths with the paths on your machine. Choose a new output directory for each build.
+If the launcher is missing, make sure you extracted the whole ZIP. Run Setup again and check the last message in the window. On a Mac, if asked to install Command Line Tools, let the installation finish and press Return in the Setup window.
 
-**macOS and Linux**
+</details>
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python combat/build.py --firered "/path/to/FireRed.gba" --rescue-team "/path/to/Red Rescue Team.gba" --output build/story-combat
-```
+<details>
+<summary><strong>How do I save or update?</strong></summary>
 
-**Windows (PowerShell)**
+Your first story save appears when you reach your bedroom after the introduction. Use the in-game **Save** menu as you play. To return, choose **Continue**, select your trainer and choose **Load**.
 
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe combat/build.py --firered "C:\ROMs\FireRed.gba" --rescue-team "C:\ROMs\Red Rescue Team.gba" --output build/story-combat
-```
+**Updates are automatic, even if you downloaded the ZIP.** Open **Play-Kanto-Rush** as usual. If there’s a new version, let Setup finish and the game will open. Your [story saves](docs/guide/controls.md#story-save-profiles), settings and shortcut stay in place. If you’re offline, Play checks again the next time you start the game.
 
-Setup passes `--all-species` to include field combat data for all 251 Kanto and Johto species. Add that flag to the standalone command to match the installed game.
+If your copy predates automatic updates for ZIP downloads, [download the current ZIP](https://github.com/imp-tea/kanto-rush/archive/refs/heads/main.zip) once. Unzip it in a new folder, copy in both game files and run Setup. Choose **Y** to refresh your desktop shortcut.
 
-The finished directory contains `library.lua`, the Lua files it lists, and the body, shiny and effect images they use. Keep this generated directory local. The builder leaves existing installations and saves alone. After Pillow is installed, the build runs offline.
+</details>
 
-## Modify and verify combat
+[Search the player guide](https://imp-tea.github.io/kanto-rush/) · [Read it offline](docs/guide/README.md) · [Report a problem](https://github.com/imp-tea/kanto-rush/issues)
 
-| Change | Edit |
-|---|---|
-| Move behavior, balance and eligibility | The [move batches](combat/rules/batches/), [arena templates](combat/arena_templates.py), and [field compiler](combat/field.py) |
-| Sprite fitting and reviewed visual choices | The [fit policy](combat/rules/policy.json), [fit overrides](combat/rules/overrides.json), and [arena review](combat/arena_review.py) |
-| Story loadouts | [Ordered move choices](combat/rules/story-loadouts.json). These preserve the installed demo's defaults for 238 species. The compiler derives the other defaults from the move pools. |
-| Body clips, effect frames or palettes | The [body decoder](combat/sprites.py), [effect decoder](combat/effects.py), [shiny palette generator](combat/shiny.py), and [reviewed clip labels](combat/rules/animation-labels.json) |
+---
 
-The ROM readers supply the native frames, palettes, learnsets and move selectors. The field rules also retain 54 move-category exceptions for the later physical/special split used by the demo. Research recordings, emulator states, decompilation checkouts and prior builds are unnecessary.
+Based on the [Pokemon Gen 1 Recompilation Project](https://github.com/bryanthaboi/gen1recomp) by BOIS CLUB GAMES, LLC.
 
-To compare with an installed demo, pass the directory containing its `library.lua` as the first argument and your new output as the second. Use the same virtual environment as the build. On Windows the interpreter is `.\.venv\Scripts\python.exe`.
-
-```sh
-.venv/bin/python combat/compare.py "/path/to/mods/kanto_field" build/story-combat
-```
-
-The comparator checks records by ID, including move timings, release events, body clips and loadout order. It compares image dimensions and decoded RGBA pixels. Missing, extra or changed gameplay records or images produce a nonzero exit code. It reports research annotations and PNG encoding differences separately.
-
-### Verified against demo 0.33.0
-
-On macOS with Python 3.14.6 and Pillow 12.3.0, all 243 body records, 243 effect records, 9,376 species/move records, 243 species move pools and 17 top-level library entries matched. All 774 images matched pixel-for-pixel, including 270 body sheets and 270 shiny sheets. Those 540 sheets use a different PNG encoding from the installed demo.
-
-The capture-free build omits historical clip evidence on 151 bodies, effect verification on 242 effects and capture flags on 2,712 move records. A second build with reads from the development workspace and installed profiles blocked, apart from the two ROMs, reproduced all 989 output files byte-for-byte.
-
-With the generated pack in a disposable copy of the demo runtime, gamepad inputs made Charmander release Scratch against Rattata and Ember against Pidgey on Route 1. Both encounters returned to exploration after scripted wins.
-
-Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC ([github.com/bryanthaboi/gen1recomp](https://github.com/bryanthaboi/gen1recomp)).
+[Developer guide](docs/development.md) · [Agent instructions](AGENTS.md)
