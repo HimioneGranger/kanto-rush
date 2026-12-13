@@ -378,7 +378,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-super-fang"></a>**Super Fang** | Normal · Physical | 25 | 3.8 | Bite away half a foe's current HP, up to 35% of its maximum HP. |
 | <a name="move-superpower"></a>**Superpower** | Fighting · Physical | 30 | 3 | Unleash a crushing blow that leaves you weaker afterward. |
 | <a name="move-supersonic"></a>**Supersonic** | Normal · Status | 17 | 5.25 | Fire a traveling sound ring that makes a foe’s aim sway for five seconds. |
-| <a name="move-surf"></a>**Surf** | Water · Special | 24 | 4.8 | Push foes outward and soak the ground. The waterfall appears on hit or over the user on a miss. |
+| <a name="move-surf"></a>**Surf** | Water · Special | 24 | 4.8 | Ride a wave forward, knocking back foes on contact and leaving a trail of wet ground. |
 | <a name="move-swagger"></a>**Swagger** | Normal · Status | 16 | 4 | Disorient a foe for five seconds, but raise its Attack by one stage for that time. |
 | <a name="move-swallow"></a>**Swallow** | Normal · Status | 18 | 5 | Spend stored charges to heal 12%, 24% or 40% of maximum HP. |
 | <a name="move-sweet-kiss"></a>**Sweet Kiss** | Normal · Status | 17 | 4.5 | Blow a kiss that confuses foes close to you. |
@@ -436,7 +436,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-water-gun"></a>**Water Gun** | Water · Special | 13 | 1.5 | Fire a fast water jet that nudges you backward. |
 | <a name="move-water-pulse"></a>**Water Pulse** | Water · Special | 20 | 3 | Fire a pulsing orb that bursts into a small ripple. |
 | <a name="move-water-sport"></a>**Water Sport** | Water · Status | 20 | 6 | Wet the ground to halve direct Fire damage for anyone inside. |
-| <a name="move-waterfall"></a>**Waterfall** | Water · Physical | 21 | 2.6 | Rush forward on a surge of water and shove the opponent back. |
+| <a name="move-waterfall"></a>**Waterfall** | Water · Physical | 21 | 2.6 | Rush forward and bring water crashing down on the foe, shoving them back. |
 | <a name="move-whirlwind"></a>**Whirlwind** | Normal · Status | 24 | 2.25 | Sweep a wide arc, blowing foes back up to 100 px. They spin during the slide and stay stunned for half a second when they stop. |
 | <a name="move-wide-slash"></a>**Wide Slash** | Normal · Physical | 17 | 2.1 | Slash across a broad arc to catch several nearby foes. |
 | <a name="move-will-o-wisp"></a>**Will-O-Wisp** | Fire · Status | 20 | 6 | Send a strongly homing ghost flame through obstacles to burn a foe. |

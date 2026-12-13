@@ -1148,25 +1148,29 @@
     },
     "MOVE_SURF": {
       "cost": 24,
-      "description": "Push foes outward and soak the ground. The waterfall appears on hit or over the user on a miss.",
+      "description": "Ride a wave forward, knocking back foes on contact and leaving a trail of wet ground.",
       "behavior": {
-        "kind": "area"
+        "kind": "melee"
       },
       "tuning": {
-        "range": 45,
+        "range": 8,
+        "fixed_range": true,
+        "lunge_distance": 72,
+        "lunge_seconds": 0.5,
         "damage": 22,
-        "cooldown": 3.2,
+        "cooldown": 4.8,
         "recovery": 0.3,
-        "radius": 4,
+        "radius": 8,
         "preview_only": null,
         "knockback": 18,
-        "knockback_seconds": 0.22,
-        "radial_push": true
+        "knockback_seconds": 0.22
       },
       "presentation": {
-        "impact_on_miss": true
+        "impact": 334
       },
-      "assistance": {},
+      "assistance": {
+        "contact_half_angle": 0
+      },
       "deferred": []
     },
     "MOVE_SWEET_KISS": {
@@ -1360,7 +1364,7 @@
     },
     "MOVE_WATERFALL": {
       "cost": 21,
-      "description": "Rush forward on a surge of water and shove the opponent back.",
+      "description": "Rush forward and bring water crashing down on the foe, shoving them back.",
       "behavior": {
         "kind": "melee"
       },
@@ -1374,7 +1378,9 @@
         "lunge_distance": 19,
         "lunge_seconds": 0.16,
         "knockback": 15,
-        "knockback_seconds": 0.16
+        "knockback_seconds": 0.16,
+        "impact_follow": true,
+        "impact_speed": 0.6
       },
       "presentation": {},
       "assistance": {},

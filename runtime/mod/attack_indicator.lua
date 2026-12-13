@@ -53,6 +53,9 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
   end
   if t.revision=='p_voice'then return {shape('sector',{half=math.rad(35),reach=80})}end
   if GroundZones and GroundZones.owns(t)and(t.revision=='s_quake'or t.revision=='s_magnitude'or t.revision=='s_gas'or t.revision=='s_smog')then return {GroundZones.describe(w,a,c)}end
+  if not live and c.key:match(':MOVE_SURF$') then
+   return {shape('sector',{reach=t.lunge_distance+t.range})}
+  end
   if c.totalReach then return {shape('sector',{reach=live and c.contactReach or c.totalReach})} end
   if t.center_on_feet then return {shape('circle',{x=a.x,y=a.y,clipX=a.x,clipY=a.y,groundOffset=0})} end
   if t.kind=='area' then return {shape('circle')} end

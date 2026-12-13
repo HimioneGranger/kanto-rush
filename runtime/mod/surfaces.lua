@@ -181,17 +181,18 @@ return function(kernel,ground,Terrain)
     return 0
   end
 
-  function G:wet(x,y,r)
+  function G:wet(x,y,r,wake)
     local doused=false
     self:each(x,y,r,function(i,px,py)
       local base=self:baseAt(i)
-      if base=="solid" then return end
+      if base=="solid" or (wake and S.wallTime(self.w,x,y,px-x,py-y,0)) then return end
       local c=self:cell(i,true)
       if c.burn then extinguish(self,i,c);doused=true;self:steam(px,py,2) end
       if not c.ice then
         c.sludge,c.sludgeSkin=nil,nil
         waterPlant(self,i)
         if base~="water" then c.wet=true end
+        if wake then c.wakeAt=self.w.time end
       end
       prune(self,i)
     end)
@@ -505,6 +506,10 @@ return function(kernel,ground,Terrain)
       attack.ringOriginX,attack.ringOriginY=a.x,a.y
       self:heatRing(a.x+a.emitterX,a.y,0,S.config(recipe).range,a,attack)
       return
+    elseif name=="SURF" then
+      -- Follow the rider's actual path, including early stops against cover.
+      attack.onLungeTravel=function() self:wet(a.x,a.y,10,true) end
+      attack.onLungeTravel()
     elseif name=="FLAME_WHEEL" then
       attack.onLungeTravel=function(x,y)
         heatTrail(self,x,y,a.x-x,a.y-y,a,attack,attack,T.defaultIgnition,0)
@@ -973,7 +978,9 @@ return function(kernel,ground,Terrain)
         gfx.rectangle("fill",x+5,y+5,1,1)
       end
       if c.wet and not c.sand then
-        gfx.setColor(.16,.36,.74,.5)
+        -- Fresh foam settles into the regular wet tile over one second.
+        local wake=c.wakeAt and max(0,1-(time-c.wakeAt)) or 0
+        gfx.setColor(.16,.36+.35*wake,.74+.26*wake,.5+.4*wake)
         local n,south=blob(self,gfx,x,y,cx,cy,"wet")
         if not n then gfx.setColor(.78,.92,1,.65);gfx.rectangle("fill",x+2,y+1,4,1) end
         if not south then gfx.setColor(.08,.18,.42,.45);gfx.rectangle("fill",x+2,y+6,4,1) end
