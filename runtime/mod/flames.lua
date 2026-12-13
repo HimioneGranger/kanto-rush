@@ -68,23 +68,37 @@ local function shaders()
     }
   ]])
   display = g.newShader([[
-    extern float span, palette;
+    extern float span, palette, clock;
+    extern vec2 origin;
+    float temperature(Image field, vec2 pixel) {
+      vec2 gas = Texel(field,pixel/span).rg;
+      return gas.r + 0.025*gas.g;
+    }
     vec4 effect(vec4 color, Image field, vec2 uv, vec2 screen) {
-      vec2 cell = (floor(uv*span)+0.5)/span;
-      vec2 gas = Texel(field,cell).rg;
-      float t = gas.r + 0.025*gas.g;
-      float opacity = smoothstep(.08,.42,t);
-      if (opacity == 0.) discard;
-      vec3 rim = vec3(1.,.14,.07), red = vec3(.99,.26,.08), orange = vec3(1.,.48,.08);
-      vec3 gold = vec3(1.,.74,.19), core = vec3(1.,.94,.55), hot = vec3(1.,1.,.85);
+      vec2 cell = floor(uv*span)+0.5;
+      // Pull narrow points out of the heat directly below each pixel.
+      // Keep the ridges in arena space as the simulation canvas resizes.
+      vec2 p = origin+cell;
+      float bend = sin(p.y*.22+p.x*.13+clock*6.);
+      float x = p.x+1.6*bend+1.2*sin(p.x*.21-clock*3.);
+      float side = abs(2.*fract(x*.115)-1.);
+      float t = temperature(field,cell)-.20*side*side;
+      t = max(t,temperature(field,cell+vec2(0.,2.))-.10-.42*side);
+      t = max(t,temperature(field,cell+vec2(.6*bend,4.))-.20-.70*side);
+      t = max(t,temperature(field,cell+vec2(bend,6.))-.32-1.05*side);
+      if (t<.12) discard;
+      // Keep the red contour solid. Only the last cooling pixels fade.
+      float opacity = t<.17 ? .42 : t<.22 ? .76 : 1.;
+      vec3 rim = vec3(.95,.04,.09), red = vec3(1.,.12,.04), orange = vec3(1.,.39,.02);
+      vec3 gold = vec3(1.,.64,.02), core = vec3(1.,.90,.08), hot = vec3(1.,1.,.59);
       if (palette == 1.) {
         rim=vec3(.54,.32,.88); red=vec3(.56,.38,.90); orange=vec3(.57,.43,.89);
         gold=vec3(.62,.68,.98); core=vec3(.78,.89,1.); hot=vec3(.94,.98,1.);
       } else if (palette == 2.) {
-        red=vec3(.93,.37,.08); orange=vec3(1.,.62,.12); gold=vec3(1.,.84,.27);
-        core=vec3(1.,.98,.68);
+        red=vec3(1.,.22,.03); orange=vec3(1.,.51,.02); gold=vec3(1.,.76,.04);
+        core=vec3(1.,.94,.25);
       }
-      vec3 ink = t<.22 ? rim : t<.34 ? red : t<.51 ? orange : t<.71 ? gold : t<.94 ? core : hot;
+      vec3 ink = t<.30 ? rim : t<.40 ? red : t<.53 ? orange : t<.65 ? gold : t<.87 ? core : hot;
       // The held frame is composited as a premultiplied canvas.
       return vec4(ink*opacity,opacity);
     }
@@ -195,6 +209,7 @@ local function present(f)
     end
     g.setCanvas(f.frame); g.clear(0,0,0,0)
     g.setShader(display); display:send("span",f.size); display:send("palette",f.profile.palette or 0)
+    display:send("origin",{f.x,f.y}); display:send("clock",f.tick*dt+f.phase)
     g.draw(f.pair[1],0,0,0,1/resolution)
     f.frameIndex,f.frameX,f.frameY=index,f.x,f.y
     f.offsetX,f.offsetY=0,0
