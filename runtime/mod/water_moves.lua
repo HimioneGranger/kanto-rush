@@ -27,7 +27,7 @@ local common=[[
   const vec3 deep=vec3(.12,.34,.69), blue=vec3(.12,.57,.94);
   const vec3 aqua=vec3(.19,.81,1.), light=vec3(.60,.95,1.), foam=vec3(.96,1.,1.);
 ]]
-local jet, blast, breaker, cascade, orb, ripple
+local jet, surge, breaker, cascade, orb, ripple
 local function shaders()
   if quad then return end
   quad=g.newMesh({{0,0,0,0},{1,0,1,0},{1,1,1,1},{0,1,0,1}},"fan","static")
@@ -58,30 +58,44 @@ local function shaders()
       return vec4(ink,color.a*(depth<.65 ? .78 : .97));
     }
   ]])
-  blast=g.newShader(common..[[
-    extern vec2 axis, widths;
-    extern float span;
+  surge=g.newShader(common..[[
+    extern vec2 axis;
+    extern float radius, depth, collapse;
     vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
       vec2 p=pixel(uv);
-      float d=-dot(p,axis), y=dot(p,vec2(-axis.y,axis.x));
-      float u=clamp(d/span,0.,1.);
-      float w=mix(widths.x,widths.y,u);
-      // Broad rolling folds travel up the flared column into a breaking lip.
-      float v=y/w;
-      float s=d-7.*v*v+tick*5.;
-      float swell=sin(.19*y-tick+sin(.12*d+tick))+.7*sin(.16*s+.09*y+tick);
-      float curl=sin(.31*s+.23*y+swell)+.6*sin(.53*s-.44*y);
-      float fold=sin(.13*s+.39*y+curl+swell)+.65*sin(.28*s-.24*y+.6*curl);
-      float froth=sin(.64*s+.83*y+fold)+.55*sin(1.2*y-.5*s);
-      float nose=d+5.-min(14.,w*.36)*v*v+1.4*curl+froth+1.8*swell;
-      float side=w-abs(y)+1.2*fold+.6*froth;
-      float edge=min(side,min(nose,span-d+3.+fold*2.-v*v*3.));
-      if (edge<0.) discard;
-      vec3 ink=fold+.5*curl-.7*v>.62 ? light : fold-.9*v<-.7 ? blue : aqua;
-      if (edge<1.1) ink=deep;
-      if (nose<7.+fold*3. || (side<3. && curl>-.5)) ink=light;
-      if (nose<3.5+froth*2. || (fold>1.15 && curl>.2) || (side<2. && froth>.45)) ink=foam;
-      return vec4(ink,color.a*(edge<.8 ? .74 : .97));
+      float y=dot(p,vec2(-axis.y,axis.x));
+      float v=y/radius;
+      if (abs(v)>1.) discard;
+      // Bow the front around the direction of travel. Both tips curl
+      // back and taper to spray, leaving open ground behind the wave.
+      float arch=sqrt(1.-v*v);
+      float bend=.66*radius*(1.-arch);
+      float d=-dot(p,axis)-bend;
+      float roll=sin(.31*y+tick*1.3)+.55*sin(.72*y-tick);
+      float chop=sin(.65*d+.9*y+tick*2.)+.6*sin(1.31*y-.93*d-tick);
+      float face=d+2.+1.6*roll+chop;
+      float width=depth*(.14+.86*arch);
+      float side=radius-abs(y)+.65*chop;
+      float edge=min(side,min(face,width-face+roll+chop));
+      // Runoff stretches into broken, transparent ribbons behind the lip.
+      float run=sin(.46*y+.12*d+.6*roll)+.55*sin(.33*y-.22*d-tick);
+      if (edge<0.) {
+        if (face<0. || side<0.) discard;
+        float wake=(d-width+.8*roll)/depth;
+        float ripple=abs(wake-.28-.09*run);
+        if (wake>.25+.13*run+.05*chop && (ripple>.07 || chop<-.3)) discard;
+        vec3 ink=ripple<.07 ? light : run>.15 ? aqua : blue;
+        return vec4(ink,color.a*(ripple<.07 ? .68 : .42));
+      }
+      // Rolling bands of blue rise into a scalloped cap of white water.
+      float curl=sin(.41*d+.65*roll+tick*2.);
+      float cap=face-width*(.29+.52*collapse)-.75*chop-1.65*curl;
+      vec3 ink=curl+.42*run>-.14 ? aqua : blue;
+      if (edge<1.) ink=deep;
+      if (cap<2.2 || (run>.9 && curl>0.)) ink=light;
+      if (cap<0. || (run>1.1 && chop>.4)) ink=foam;
+      if (face<1.1 && chop<.35) ink=aqua;
+      return vec4(ink,color.a*(edge<.7 ? .75 : .97));
     }
   ]])
   breaker=g.newShader(common..[[
@@ -264,47 +278,6 @@ local function hose(p,x,y,dx,dy,reach,elapsed)
   stream(x,y,dx,dy,span,4.3,tick,math.min(1,span/7))
 end
 
--- Hydro Pump has multiple collision rays, but a single moving surface. Use
--- their outer edges so the visible fan contracts when cover eats one side.
-local function section(a,b,back)
-  local ex,ey=emitters.offset(a.emission,a.distance-back)
-  local ax,ay=a.x-a.dx*back,a.y-a.dy*back
-  local bx,by=b.x-b.dx*back,b.y-b.dy*back
-  local half=.5*math.sqrt((ax-bx)^2+(ay-by)^2)
-  return (ax+bx)*.5+ex,(ay+by)*.5+ey,half
-end
-
-local function pump(add,a,b,elapsed)
-  -- A lone spent ray only needs its splash. It can end in the middle
-  -- of a still-moving blast when it makes contact with a fighter.
-  if elapsed and a==b then return end
-  elapsed=elapsed or 0
-  local power=a.attack.hydroPower or 0
-  local span=math.min(58+power*40,a.distance)-elapsed*480
-  if span<.5 then return end
-  local x,y,front=section(a,b,0)
-  local tx,ty,rear=section(a,b,span)
-  local dx,dy=x-tx,y-ty
-  local len=math.sqrt(dx*dx+dy*dy)
-  if len<.5 then return end
-  dx,dy=dx/len,dy/len
-  front,rear=front+6+power*2,rear+4+power*2
-  add(x,y,function(px,py)
-    shaders()
-    local tick=frame(a.age+elapsed)
-    local fade=math.min(1,span/12,1-elapsed*4)
-    blast:send("axis",{dx,dy}); blast:send("widths",{front,rear}); blast:send("span",len)
-    local pad=math.ceil(math.max(front,rear)+11)
-    paint(blast,px,py,math.min(0,round(tx-x))-pad,math.min(0,round(ty-y))-pad,
-      math.max(0,round(tx-x))+pad,math.max(0,round(ty-y))+pad,tick,fade)
-    for i=1,math.ceil(len/4) do
-      local t=(i*.618+tick*.19)%1
-      local side=(i%2==0 and 1 or -1)*(front+(rear-front)*t+3+i%6)
-      bead(px-dx*t*len-dy*side,py-dy*t*len+dx*side,1,fade)
-    end
-  end,y+(a.groundOffset or 0))
-end
-
 function W.drawShot(p,name,x,y,progress)
   if name=="HYDRO_PUMP" then return end -- collected across the whole cast
   if name=="WATER_GUN" then
@@ -357,15 +330,65 @@ local function splash(x,y,age,size,ink)
   end
 end
 
+-- The outer live rays set the width of one advancing wave. Project their
+-- midpoint onto the ground and recover the center ray's lead over the chord.
+local function pump(add,a,b,elapsed)
+  local x=(a.x+b.x)*.5
+  local y=(a.y+b.y)*.5+(a.groundOffset or 0)
+  if elapsed and a==b then
+    add(x,y,function(px,py)splash(px,py,elapsed,9)end)
+    return
+  end
+  local dx,dy=a.dx+b.dx,a.dy+b.dy
+  local len=math.sqrt(dx*dx+dy*dy)
+  if len<.001 then return end
+  dx,dy=dx/len,dy/len
+  local lead=a.distance*(1-len*.5)
+  local power=a.attack.hydroPower or 0
+  local radius=.5*math.abs((b.y-a.y)*dx-(b.x-a.x)*dy)+7+power*2
+  local collapse=math.min(1,(elapsed or 0)*4)
+  if collapse>=1 then return end
+  local depth=math.min(a.distance*.5+3,8+power*8+radius*.11)*(1-.5*collapse)
+  add(x+dx*lead,y+dy*lead,function(px,py)
+    shaders()
+    local tick=frame(a.age+(elapsed or 0))
+    local fade=math.min(1,a.distance/8,1-collapse)
+    surge:send("axis",{dx,dy})
+    surge:send("radius",radius); surge:send("depth",depth); surge:send("collapse",collapse)
+    local pad=math.ceil(radius*1.25+depth*2+5)
+    paint(surge,px,py,-pad,-pad,pad,pad,tick,fade)
+    -- Scatter droplets along the curve, falling back onto the floor.
+    for i=1,math.ceil(radius*.55) do
+      local v=2*((i*.618)%1)-1
+      local t=(i*.37+tick*.23)%1
+      local side=v*(radius+4*t)
+      local back=.66*radius*(1-math.sqrt(1-v*v))+t*depth*.7-7
+      bead(px-dx*back-dy*side,py-dy*back+dx*side-34*t*(1-t),1,fade*(1-.5*t))
+    end
+  end)
+end
+
 function W.ended(s,p)
   local name=W.projectile(p)
   if not name or name=="WATER_PULSE" then return end
   local list=s.vfx.splashes
-  local ex,ey=emitters.offset(p.emission,p.distance)
-  local f={x=p.x+ex,y=p.y+ey,age=0,life=1/3,name=name}
-  if jets[name] then
-    f.shot=p
-    if name=="WATER_GUN" then f.dx,f.dy,f.span=jetVector(p) end
+  local f={age=0,life=1/3,name=name}
+  if name=="HYDRO_PUMP" then
+    -- Keep the stopped front together even if older splashes expire and
+    -- the particle list is reordered during the collapse.
+    local prev=list[#list]
+    if prev and prev.age==0 and prev.last and prev.last.attack==p.attack then
+      prev.last=p
+      return
+    end
+    f.first,f.last=p,p
+  else
+    local ex,ey=emitters.offset(p.emission,p.distance)
+    f.x,f.y=p.x+ex,p.y+ey
+    if name=="WATER_GUN" then
+      f.shot=p
+      f.dx,f.dy,f.span=jetVector(p)
+    end
   end
   list[#list+1]=f
 end
@@ -430,27 +453,23 @@ end
 
 function W.collect(s,add)
   local w=s.world
-  -- Shots are emitted in angular order. Keep simultaneous casts separate,
-  -- and drain a stopped front together when it meets terrain or expires.
-  local first,last,elapsed
-  local function include(p,age)
-    -- Bridge an individual hit inside the fan, but leave larger gaps open
-    -- where cover has divided the live blast.
-    local gap=last and not age and math.abs(p.shot-last.shot)>2
-    if last and (last.attack~=p.attack or elapsed~=age or gap) then
-      pump(add,first,last,elapsed)
-      first=nil
-    end
-    first,last,elapsed=first or p,p,age
-  end
+  -- Rays are emitted in angular order. Bridge one missing ray on contact,
+  -- leaving larger gaps open where terrain has split the front.
+  local first,last
   for _,p in ipairs(w.projectiles) do
-    if p.water and move(p.key)=="HYDRO_PUMP" then include(p) end
+    if p.water and move(p.key)=="HYDRO_PUMP" then
+      if last and (last.attack~=p.attack or math.abs(p.shot-last.shot)>2) then
+        pump(add,first,last)
+        first=nil
+      end
+      first,last=first or p,p
+    end
   end
+  if first then pump(add,first,last) end
   for _,f in ipairs(s.vfx.splashes) do
-    if f.name=="HYDRO_PUMP" then include(f.shot,f.age) end
-    add(f.x,f.y,function(x,y)drawSplash(f,x,y)end)
+    if f.name=="HYDRO_PUMP" then pump(add,f.first,f.last,f.age)
+    else add(f.x,f.y,function(x,y)drawSplash(f,x,y)end) end
   end
-  if first then pump(add,first,last,elapsed) end
   for _,b in ipairs(w.bursts) do
     if move(b.key)=="DIVE" then
       add(b.x,b.groundY,function(x,y)dive(w,b,x,y)end,b.groundY-1)
