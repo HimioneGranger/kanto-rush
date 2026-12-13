@@ -35,7 +35,7 @@ function E.ramp(key)
   return colors and colors.ramp
 end
 
-local heavy,medium,fine={9,7,5},{7,5,3},{3,1}
+local wide,narrow,fine={7,5,3},{5,3,1},{3,1}
 local fringe={13}
 local function segment(path,x,y,u,v)
   path[#path+1]={x,y,u,v}
@@ -83,7 +83,7 @@ local function lightning(x,y,dx,dy,length,tick,alpha,colors,vertical)
   arc(path,px,py,ex,ey,tick,.12,2)
   stroke(path,fringe,colors.glow,alpha)
   stroke(forks,fine,colors.fine,alpha)
-  stroke(path,vertical and heavy or medium,colors.bolt,alpha)
+  stroke(path,vertical and wide or narrow,colors.bolt,alpha)
 end
 
 -- A broken, angular halo. A gap travels around the perimeter on each tick.
@@ -221,7 +221,7 @@ function E.draw(f,x,y)
     end
   end
   stroke(forks,fine,colors.fine,1)
-  stroke(path,medium,colors.bolt,1)
+  stroke(path,wide,colors.bolt,1)
 end
 
 local melee={THUNDERPUNCH=true,SPARK=true,VOLT_TACKLE=true}
