@@ -405,7 +405,7 @@ local function drawBolt(e,ox,oy)
     local f=i/segments
     local j=i<segments and (hash(i,seed,3)*2-1)*min(4,len*.15) or 0
     local qx,qy=x0+dx*f+nx*j,y0+dy*f+ny*j
-    g.setColor(e.color[1]*.8,e.color[2]*.7,e.color[3]*.2,alpha*.8)
+    g.setColor(e.color[1],e.color[2],e.color[3],alpha*.8)
     line(px,py+1,qx,qy+1)
     g.setColor(1,1,1,alpha)
     line(px,py,qx,qy)

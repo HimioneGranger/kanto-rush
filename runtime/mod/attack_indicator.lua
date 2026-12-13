@@ -284,8 +284,8 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
   e.cacheKey,e.pixels=key,pixels
   return pixels
  end
- function I.draw(w,e,ox,oy)
-  local g=love.graphics;local color=e.color
+ function I.draw(w,e,ox,oy,color)
+  local g=love.graphics;color=color or e.color
   ox,oy=math.floor(ox+.5),math.floor(oy+.5)
   for _,p in ipairs(I.pixels(w,e))do
    g.setColor(color[1],color[2],color[3],e.alpha*p[3]);g.rectangle('fill',ox+p[1],oy+p[4],1,1)

@@ -405,7 +405,7 @@ return function(kernel,ground,Terrain)
     end
     return true
   end
-  function G:conduct(x,y,owner,directTarget,castId)
+  function G:conduct(x,y,owner,directTarget,castId,key)
     local start,sx,sy=self:index(x,y)
     if not start or not self:conductive(start) then return false end
     local region,list,queue,head={},{},{start},1
@@ -444,8 +444,8 @@ return function(kernel,ground,Terrain)
         end
       end
     end
-    self.shocks[#self.shocks+1]={cells=list,age=0,duration=.35,x=x,y=y}
-    if self.onShock then self.onShock(list,x,y,shocked) end
+    local color=self.onShock and self.onShock(list,x,y,shocked,key)
+    self.shocks[#self.shocks+1]={cells=list,age=0,duration=.35,x=x,y=y,color=color or {1,1,.6}}
     return true,shocked,list
   end
 
@@ -483,7 +483,7 @@ return function(kernel,ground,Terrain)
     elseif t=="ICE" and reason~="clash" then
       self:freeze(x,y,10)
     elseif t=="ELECTRIC" and reason~="contact" and reason~="clash" then
-      self:conduct(x,y,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id)
+      self:conduct(x,y,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id,p.key)
     end
   end
   function G:moveReleased(a,attack,recipe)
@@ -543,7 +543,7 @@ return function(kernel,ground,Terrain)
     local t=moveType(recipe)
     if clearsWeb(t) then self:clearWeb(target.x,target.y,7) end
     if damage<=0 then return end
-    if t=="ELECTRIC" then self:conduct(target.x,target.y,owner,target,attack.id)
+    if t=="ELECTRIC" then self:conduct(target.x,target.y,owner,target,attack.id,attack.key)
     elseif t=="FIRE" and S.config(recipe).kind~="projectile" then
       self:heat(target.x,target.y,4,owner,attack.id,ignition[moveName(recipe)] or T.defaultIgnition,attack)
     elseif t=="ICE" then self:freeze(target.x,target.y,8)
@@ -1050,7 +1050,7 @@ return function(kernel,ground,Terrain)
       for _,i in ipairs(e.cells) do
         local cx,cy=i%self.cols,floor(i/self.cols)
         local x,y=floor(ox+cx*T.cell+.5),floor(oy+cy*T.cell+.5)
-        gfx.setColor(1,1,.6,.35*a);gfx.rectangle("fill",x,y,8,8)
+        gfx.setColor(e.color[1],e.color[2],e.color[3],.35*a);gfx.rectangle("fill",x,y,8,8)
         local seed=floor(e.age*40)
         gfx.setColor(1,1,1,.9*a)
         gfx.rectangle("fill",x+floor(hash(cx,cy,seed)*7),y+floor(hash(cy,cx,seed)*7),1,1)

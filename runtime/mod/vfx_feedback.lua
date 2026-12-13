@@ -2,7 +2,7 @@
 -- (damage contacts, projectile ends, ground bursts, knockback, dodges and
 -- knockouts) and spawns presentation only; no rule or timing outside the
 -- knockout freeze changes. See vfx.lua for the renderer.
-return function(kernel,lib,VFX,ground,flames,waterMoves)
+return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
   local S=kernel.sim
   local F={}
   local P=VFX.palettes
@@ -13,6 +13,9 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
 
   local function name(recipe) return recipe and recipe.id and recipe.id:match(":MOVE_(.+)$") or "" end
   local function kind(recipe) return recipe and recipe.move_type or "NORMAL" end
+  local function palette(recipe,t)
+    return t=="ELECTRIC" and electricMoves.ramp(recipe.id) or VFX.palette(t)
+  end
   local function bright(ramp) return ramp[1] end
   local function mid(ramp) return ramp[math.min(#ramp,2)] end
   local function dark(ramp) return ramp[#ramp] end
@@ -48,7 +51,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     elseif t=="WATER" then
       fx:emit{x=x,y=y,z=z,n=math.floor((5+q*30)*light),speed={30,90},dir={dx,dy},spread=1.4,vz={40,110},gravity=380,life={.3,.5},ramp=P.SPLASH,bounce=0}
     elseif t=="ELECTRIC" then
-      fx:emit{x=x,y=y,z=z,n=math.floor((5+q*24)*light),kind="streak",speed={90,180},vz={-60,60},drag=10,life={.07,.16},ramp=P.ELECTRIC,add=true}
+      fx:emit{x=x,y=y,z=z,n=math.floor((5+q*24)*light),kind="streak",speed={90,180},vz={-60,60},drag=10,life={.07,.16},ramp=ramp,add=true}
     elseif t=="GRASS" or t=="BUG" then
       fx:emit{x=x,y=y,z=z,n=math.floor((3+q*16)*light),kind="leaf",speed={20,55},dir={dx,dy},spread=1.6,vz={20,50},gravity=60,drag=2.5,life={.5,.9},ramp=ramp}
     elseif t=="ICE" then
@@ -72,7 +75,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     local tune=S.config(recipe)
     local channel=tune.channel
     local q=math.min(1,damage/math.max(1,target.maxHP))
-    local ramp=VFX.palette(t)
+    local ramp=palette(recipe,t)
     local x,y=target.x+target.hurtX,target.y
     local z=math.max(2,-target.hurtY)
     local dx,dy=attack.dx or 0,attack.dy or 0
@@ -83,7 +86,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     -- No light burst on ordinary hits (playtest feedback); knockouts keep theirs.
     if not channel then
       addHitRing(fx,{x=x,y=y-z,r0=3,r1=math.min(28,10+q*44),life=.18+q*.25,ramp=ramp,edge=ramp[math.min(#ramp,3)],breakup=.7})
-      if super then addHitRing(fx,{x=x,y=y-z,r0=4,r1=math.min(32,14+q*50),life=.3,ramp=P.GOLD,width=2,delay=.03}) end
+      if super then addHitRing(fx,{x=x,y=y-z,r0=4,r1=math.min(32,14+q*50),life=.3,ramp=t=="ELECTRIC" and ramp or P.GOLD,width=2,delay=.03}) end
     end
     local sparks=math.floor(math.min(20,5+q*40)*(super and 1.5 or 1)*scale+.5)
     fx:emit{x=x,y=y,z=z,n=sparks,kind="streak",speed={80,190},dir={dx,dy},spread=1.25,vz={-30,60},drag=8,life={.12,.26},ramp=ramp,edge=dark(ramp),thick=q>=.1}
@@ -102,7 +105,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     local trauma=.27+1.8*q
     if channel then trauma=math.min(trauma,.18) end
     fx:addTrauma(trauma,dx,dy,channel and 0 or math.min(3,1+q*10))
-    if s.hitFeedback then s.hitFeedback.color=VFX.flashColor(t) end
+    if s.hitFeedback then s.hitFeedback.color=t=="ELECTRIC" and mid(ramp) or VFX.flashColor(t) end
     if ko then F.knockout(s,target,attack,recipe,x,y,z,dx,dy,ramp) end
   end
 
@@ -130,7 +133,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     local fx=s.vfx
     if not recipe then return end
     local t=kind(recipe)
-    local ramp=VFX.palette(t)
+    local ramp=palette(recipe,t)
     local x,y=p.fxX or p.x,p.fxY or p.y
     local z=math.max(0,(p.groundOffset or S.projectileGroundOffset(s.world,p)))
     if p.grounded then z=0 end
@@ -157,7 +160,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
         local recipe=lib.moves[p.key]
         local t=kind(recipe)
         local x,y=p.fxX or p.x,p.fxY or p.y
-        local ramp=VFX.palette(t)
+        local ramp=palette(recipe,t)
         local glow=glowFor[t]
         if glow then
           local flicker=t=="FIRE" and (fx.rng:random()*1.5) or 0
@@ -171,7 +174,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
             if t=="FIRE" then
               fx:emit{x=x,y=y,z=0,n=1,speed={2,12},vz={10,34},life={.22,.45},ramp=ramp,size={1,2},shrink=true,jitter=2}
               if fx.rng:random()<.15 then fx:emit{x=x,y=y,z=1,n=1,kind="puff",speed={1,4},vz={8,16},drag=2,life={.4,.6},ramp=P.SMOKE,grow={1,2},alpha=.35} end
-            elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=P.ELECTRIC,add=true}
+            elseif t=="ELECTRIC" then fx:emit{x=x,y=y,z=0,n=1,kind="streak",speed={40,90},drag=12,life={.05,.1},ramp=ramp,add=true}
             elseif t=="WATER" then fx:emit{x=x,y=y,z=0,n=1,speed={4,12},vz={0,20},gravity=200,life={.2,.35},ramp=P.SPLASH,jitter=2}
             elseif t=="GRASS" or t=="BUG" then fx:emit{x=x,y=y,z=0,n=1,kind="leaf",speed={4,12},gravity=40,life={.3,.5},ramp=ramp}
             elseif t=="POISON" then fx:emit{x=x,y=y,z=0,n=1,kind="bubble",speed={2,6},vz={6,14},life={.3,.5},ramp=ramp,size=1}
@@ -233,18 +236,19 @@ return function(kernel,lib,VFX,ground,flames,waterMoves)
     g.onBurntOut=function(x,y)
       fx:emit{x=x,y=y,z=2,n=1,kind="puff",speed={2,6},vz={10,18},drag=2,life={.6,.9},ramp=P.SMOKE,grow={1,4},alpha=.45,fade=.7}
     end
-    g.onShock=function(cells,x,y,shocked)
-      local w=s.world
+    g.onShock=function(cells,x,y,shocked,key)
+      local ramp=electricMoves.ramp(key) or P.ELECTRIC
       for _,a in ipairs(shocked) do
-        fx:addBolt{x0=x,y0=y-2,x1=a.x+a.hurtX,y1=a.y+a.hurtY,life=.28}
-        fx:emit{x=a.x+a.hurtX,y=a.y,z=math.max(2,-a.hurtY),n=6,kind="streak",speed={70,140},drag=10,life={.08,.16},ramp=P.ELECTRIC,edge=P.ELECTRIC[4]}
+        fx:addBolt{color=ramp[3],x0=x,y0=y-2,x1=a.x+a.hurtX,y1=a.y+a.hurtY,life=.28}
+        fx:emit{x=a.x+a.hurtX,y=a.y,z=math.max(2,-a.hurtY),n=6,kind="streak",speed={70,140},drag=10,life={.08,.16},ramp=ramp,edge=dark(ramp)}
       end
       for k=1,math.min(6,#cells) do
         local i=cells[1+math.floor(fx.rng:random()*#cells)]
         local cx,cy=g:center(i)
-        fx:addBolt{x0=x,y0=y,x1=cx,y1=cy,life=.2,delay=fx.rng:random()*.08}
+        fx:addBolt{color=ramp[3],x0=x,y0=y,x1=cx,y1=cy,life=.2,delay=fx.rng:random()*.08}
       end
       fx:addTrauma(.3)
+      return mid(ramp)
     end
     g.onClash=function(x,y,a,b)
       fx:emit{x=x,y=y,z=8,n=8,kind="streak",speed={60,130},drag=8,life={.1,.2},ramp=VFX.palette(a),edge=VFX.palette(b)[1]}

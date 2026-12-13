@@ -399,7 +399,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       for _,entry in ipairs(w.attackIndicators or {}) do
         if entry.owner==player then
           local marker=add(originX,originY,function(x,y)
-            attackIndicator.draw(w,entry,x-originX,y-originY)
+            local ramp=fx and electricMoves.ramp(entry.cast.key)
+            attackIndicator.draw(w,entry,x-originX,y-originY,ramp and ramp[2])
           end)
           marker.kind="attack_indicator"
           marker.fixedPriority,marker.priority,marker.subpriority=true,2,1e9
