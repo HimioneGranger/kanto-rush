@@ -1,5 +1,5 @@
 local Stack=require("src.ui.game3.stack")
-local Font=require("src.ui.game3.frlg_font")
+local UI=require("kanto_menu_layout")
 local Map=require("src.core.game3.map")
 local Schema=require("src.core.game3.save_schema_firered")
 local g=love.graphics
@@ -7,16 +7,8 @@ local editorId="kanto_combat_lab"
 local skills={"passive","wild","trainer","gym"}
 local skillName={passive="Passive",wild="Wild",trainer="Trainer",gym="Boss"}
 local function clamp(v,lo,hi) return math.max(lo,math.min(hi,v)) end
-local function text(value,x,y) Font.draw(value,x,y,{small=true,colors=Font.COLOR.WHITE}) end
-local function panel(x,y,w,h)
-  g.setColor(.07,.13,.15,.96);g.rectangle("fill",x,y,w,h)
-  g.setColor(.40,.56,.51,1);g.rectangle("line",x+.5,y+.5,w-1,h-1)
-end
-local function selected(x,y,w,h)
-  g.setColor(.15,.39,.34,1);g.rectangle("fill",x,y,w,h)
-end
 
-return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBattle,stopBattle)
+return function(game,makeRoster,maps,kernel,library,ground,view,startBattle,stopBattle)
   local L={}
   local sim,sizeScale=kernel.sim,kernel.combat_shapes.sizeScale
   local config,roster
@@ -24,6 +16,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
   local cursorX,cursorY,carry,camX,camY
   local axisX,axisY,held
   local repeatKey,repeatSource,repeatAfter
+  local clock=0
   local stage,world
   local function go(dest,index)
     page,at=dest,index or 1
@@ -83,7 +76,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     held,axisX,axisY,carry={},0,0,nil
     go("setup")
     game.input:reset()
-    Stack.push(editorId,L,{isMenu=true})
+    Stack.push(editorId,L,{isMenu=true,fullscreen=function() return page~="place" end})
   end
   function L.open()
     config={layout=1,fighters={}}
@@ -120,14 +113,16 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
   end
   local function rows()
     local result={}
-    local function add(name,action) result[#result+1]={name=name,action=action} end
+    local function add(name,action,value)
+      result[#result+1]={name=name,action=action,value=value}
+    end
     if page=="setup" then
       add("Begin live combat",begin)
       add("Position fighters",function() go("place") end)
-      add("Arena   "..maps[config.layout].name,function(delta) loadArena(delta or 1);stageArena() end)
+      add("Arena",function(delta) loadArena(delta or 1);stageArena() end,maps[config.layout].name)
       for i,f in ipairs(config.fighters) do
         local label=i==1 and "Player" or "Enemy "..(i-1)
-        add(label.."   "..roster.species[tostring(f.dex)].name.."   Lv"..f.level,function() side=i;go("fighter") end)
+        add(label,function() side=i;go("fighter") end,roster.species[tostring(f.dex)].name.."  Lv"..f.level)
       end
       if #config.fighters<4 then
         add("Add enemy",function()
@@ -140,15 +135,13 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       add("Return to title",leave)
     elseif page=="fighter" then
       local f=config.fighters[side]
-      add("Species   "..roster.species[tostring(f.dex)].name,function()
-        go("species",f.dex)
-      end)
-      add("Level   "..f.level,function(delta) f.level=clamp(f.level+(delta or 1),1,100) end)
-      add("Passive   "..roster.abilityName(f.passive),function() choose("Passive",roster.abilities(f.dex),f.passive) end)
+      add("Species",function() go("species",f.dex) end,roster.species[tostring(f.dex)].name)
+      add("Level",function(delta) f.level=clamp(f.level+(delta or 1),1,100) end,tostring(f.level))
+      add("Passive",function() choose("Passive",roster.abilities(f.dex),f.passive) end,roster.abilityName(f.passive))
       if side==1 then
-        add("Held item   "..roster.itemName(f.item),function() choose("Held item",roster.gear,f.item) end)
+        add("Held item",function() choose("Held item",roster.gear,f.item) end,roster.itemName(f.item))
       else
-        add("AI   "..skillName[f.skill],function(delta)
+        add("AI",function(delta)
           for i,skill in ipairs(skills) do
             if f.skill==skill then
               f.skill=skills[(i-1+(delta or 1))%#skills+1]
@@ -157,12 +150,12 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
           end
           if f.skill=="gym" then roster.fill(f,8)
           else for j=5,8 do f.moves[j]=nil end end
-        end)
+        end,skillName[f.skill])
       end
       for i=1,(side~=1 and f.skill=="gym" and 8 or 4) do
-        add("Move "..i.."   "..roster.moveName(f.moves[i]),function()
+        add("Move "..i,function()
           slot=i;choose("Move "..i,roster.moveOptions(f.dex),f.moves[i] or false)
-        end)
+        end,roster.moveName(f.moves[i]))
       end
       if side~=1 then add("Remove enemy",function() table.remove(config.fighters,side);go("setup") end) end
       add("Done",function() go("setup",side+3) end)
@@ -173,7 +166,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     local p=(math.floor((at-1)/36)+delta)%math.ceil(251/36)
     at=math.min(251,p*36+(at-1)%36+1)
   end
-  function L.input(key)
+  local function handle(key)
     if key=="begin" then begin();return end
     if page=="species" then
       if key=="cancel" then go("fighter");return end
@@ -224,6 +217,26 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
       end
     end
   end
+  function L.input(key)
+    local oldPage,oldAt,oldCarry=page,at,carry
+    local f=page=="fighter" and config.fighters[side]
+    local oldArena,oldLevel,oldSkill=config.layout,f and f.level,f and f.skill
+    handle(key)
+    if not L.editing then return end
+    if key=="cancel" or key=="menu" then
+      if oldPage~=page or at~=oldAt then UI.sound("back") end
+    elseif page~=oldPage or carry~=oldCarry then
+      UI.sound("confirm")
+      if oldPage=="species" and key=="ok" then
+        UI.cry(oldAt)
+      end
+    elseif at~=oldAt then UI.sound("move",at)
+    elseif config.layout~=oldArena then UI.sound("change",config.layout)
+    elseif f and f.level~=oldLevel then UI.sound("change",f.level)
+    elseif f and f.skill~=oldSkill then
+      for i,skill in ipairs(skills) do if skill==f.skill then UI.sound("change",i) end end
+    end
+  end
   local pad={dpup="up",dpdown="down",dpleft="left",dpright="right",a="ok",b="cancel",back="begin",
     start="menu",leftshoulder="prev",rightshoulder="next"}
   local keys={up="up",down="down",left="left",right="right",w="up",s="down",a="left",d="right",
@@ -255,6 +268,7 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     return true
   end
   function L.update(dt)
+    clock=clock+dt*60
     if repeatSource=="stick" and repeatKey~=game.input.stickDir then repeatKey=nil end
     if repeatKey then
       repeatAfter=repeatAfter-dt
@@ -300,43 +314,79 @@ return function(game,makeRoster,maps,kernel,library,ground,view,assets,startBatt
     end}
   end
   function L.handleInput() end
-  local atlas,quads=nil,{}
+
+  local function drawGrid()
+    local p=math.floor((at-1)/36)
+    UI.panel(8,21,224,103)
+    UI.text("Species",12,10,UI.white,nil,true)
+    UI.text(("Page %d / %d"):format(p+1,math.ceil(251/36)),228,10,UI.gold,"right")
+    for cell=0,35 do
+      local dex=p*36+cell+1
+      local x,y=12+cell%9*24,24+math.floor(cell/9)*24
+      UI.rect(x,y,24,24,dex==at and UI.gold or UI.blue)
+      UI.rect(x+1,y+1,22,22,dex==at and UI.red or UI.navy)
+      if dex<=251 then UI.portrait(dex,x+12,y+12) end
+    end
+    UI.slash(49,127,136,16,UI.ink)
+    UI.text(("%03d  %s"):format(at,roster.species[tostring(at)].name),120,135,UI.gold,"center")
+    UI.footer("LB/RB","Page","A","Choose","B","Back")
+  end
+
+  local function drawMatchup()
+    UI.art("combat",44,16)
+    UI.art("labEnd",43,34)
+    local fighters=config.fighters
+    local function bob(i) return math.sin(clock*.073+i)*1.5 end
+    if page~="setup" or #fighters==1 then
+      local i=page=="setup" and 1 or side
+      UI.sprite(fighters[i].dex,43,91+bob(i),1,i==1)
+    elseif #fighters==2 then
+      UI.sprite(fighters[1].dex,25,70+bob(1),.75,true)
+      UI.sprite(fighters[2].dex,59,116+bob(2),.75)
+      UI.art("vs",42,93,.75)
+    else
+      UI.sprite(fighters[1].dex,20,93+bob(1),.58,true)
+      for i=2,#fighters do
+        local y=94+(i-(#fighters+2)/2)*32
+        UI.portrait(fighters[i].dex,70,y+bob(i))
+      end
+      UI.art("vs",46,93,.68)
+    end
+    UI.star(14,41,4-math.abs(clock%100-22))
+  end
+
+  local function drawOptions()
+    local choosing=page=="choice"
+    local list=choosing and choices or rows()
+    local title=page=="setup" and "Combat Lab" or choosing and choiceTitle or side==1 and "Player" or "Enemy "..(side-1)
+    drawMatchup()
+    UI.panel(85,5,151,135)
+    UI.rect(87,7,147,16,UI.ink)
+    UI.text(title,93,15,UI.cyan)
+    if #list>9 then UI.text(at.." / "..#list,229,15,UI.gold,"right") end
+    local first=clamp(at-4,1,math.max(1,#list-8))
+    for i=first,math.min(first+8,#list) do
+      local y=31+(i-first)*12
+      local selected=i==at
+      if selected then UI.highlight(88,y-6,145,12) end
+      local row=list[i]
+      UI.text(row.name,95,y,selected and UI.gold or UI.white,nil,false,133)
+      if row.value then
+        UI.text(row.value,229,y,selected and UI.gold or UI.cyan,"right",false,96)
+      end
+    end
+    if page=="setup" then UI.footer("A","Choose","B","Top","Select","Fight")
+    elseif choosing then UI.footer("LB/RB","Page","A","Choose","B","Back")
+    else UI.footer("A","Choose","B","Back","Select","Fight") end
+  end
+
   function L.draw()
     g.push("all")
     if page=="place" then
-      panel(3,141,234,17);text(carry and "A / Space: release    B / Esc: done" or "Stick / arrows: move    A: grab    B: done",8,143)
-    elseif page=="species" then
-      panel(4,3,232,154)
-      local p=math.floor((at-1)/36)
-      text("Species",12,6);text(("Page %d / %d"):format(p+1,math.ceil(251/36)),161,6)
-      atlas=atlas or assets:image("lab/species.png")
-      for cell=0,35 do
-        local dex=p*36+cell+1
-        local x,y=12+cell%9*24,27+math.floor(cell/9)*24
-        if dex==at then selected(x,y,24,24) end
-        if dex==at then g.setColor(1,.86,.38,1) else g.setColor(.45,.60,.56,1) end
-        g.rectangle("line",x+.5,y+.5,23,23)
-        if dex<=251 then
-          quads[dex]=quads[dex] or g.newQuad((dex-1)%18*24,math.floor((dex-1)/18)*24,24,24,atlas:getDimensions())
-          g.setColor(1,1,1,1);g.draw(atlas,quads[dex],x,y)
-        end
-      end
-      text(("%03d  %s"):format(at,roster.species[tostring(at)].name),12,125)
-      text("LB/RB: page    A: choose    B: back",12,141)
+      UI.footer("Stick","Move","A",carry and "Release" or "Grab","B","Done")
     else
-      local choosing=page=="choice"
-      local list=choosing and choices or rows()
-      local title=page=="setup" and "Combat Lab" or choosing and choiceTitle or side==1 and "Player" or "Enemy "..(side-1)
-      panel(4,3,184,154);text(title,11,6)
-      local first=clamp(at-4,1,math.max(1,#list-9))
-      for i=first,math.min(first+8,#list) do
-        local y=23+(i-first)*12
-        if i==at then selected(8,y,176,12) end
-        text(list[i].name,12,y-1)
-      end
-      local hint=page=="setup" and "A: choose   B: top   Select: fight" or
-        choosing and "LB/RB: page   A: choose   B: back" or "Stick/D-pad   A: choose   B: back"
-      text(hint,10,141)
+      UI.background(clock,true)
+      if page=="species" then drawGrid() else drawOptions() end
     end
     g.pop()
   end

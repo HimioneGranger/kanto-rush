@@ -1243,7 +1243,7 @@ mod.events:on("game.ready",function(ev)
     active.focusX,active.focusY=config.fighters[1].x,config.fighters[1].y
   end
   game.kantoCombatLab=module("combat_lab.lua")(game,makeRoster,module("combat_lab_maps.lua"),
-    kernel,library,ground,view,mod.assets,battle,function() if active then close(active) end end)
+    kernel,library,ground,view,battle,function() if active then close(active) end end)
 end)
 if library.dojo then
   mod.events:on("game.ready",function(ev)

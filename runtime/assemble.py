@@ -100,11 +100,14 @@ def shiny_stars(profile, mod):
 
 
 def assemble(profile, mod, rescue_rom):
+    from menu_art import build_menu_art
+
     shutil.copytree(HERE / "mod", mod, dirs_exist_ok=True)
     build_scales(mod)
     build_kernel(mod)
     build_catalog(mod, rescue_rom.read_bytes())
     build_portraits(mod)
+    build_menu_art(profile, mod)
     build_audio(profile, mod)
     build_backdrop(mod)
     shiny_stars(profile, mod)

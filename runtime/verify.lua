@@ -94,7 +94,7 @@ return function(game)
   game:mousepressed(120,80,1,false)
   frames(1)
   game:mousereleased(120,80,1,false)
-  assert(game.boot.phase=="title", "Clicking the credit should open the FireRed title")
+  assert(game.boot.phase=="title", "Clicking the credit should open the Kanto Rush title")
   frames(20)
   waitFor("main menu",function() return game.boot.phase=="menu" end,function() ui("a") end,500)
   local function newGameOptions()
@@ -212,6 +212,7 @@ return function(game)
     ui("a")
     waitFor("Combat Lab editor",function() return game.kantoCombatLab.editing end,function() frames(2) end,100)
     assert(game.session.combatLab and game.session.map=="FR_COMBAT_LAB_1")
+    assert(Stack.fullscreen(),"Lab setup must cover the field")
     local function taps(key,n) for i=1,n do ui(key) end end
     assert(game:saveGame()==false,"Saving in the Lab editor must be disabled")
     -- Choose a Lab-only player and assign a type passive and a compatible TM.
@@ -238,6 +239,7 @@ return function(game)
       assert(game.session.map=="FR_COMBAT_LAB_"..(i%4+1))
     end
     ui("dpup");ui("a");ui("a") -- position, grab player
+    assert(not Stack.fullscreen(),"Position fighters must show the arena")
     game:gamepadaxis(nil,"lefty",1);frames(30);game:gamepadaxis(nil,"lefty",0)
     ui("back") -- begin directly while positioning the player
     local s=assert(Stack.top().mod)

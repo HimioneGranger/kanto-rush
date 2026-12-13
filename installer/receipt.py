@@ -13,7 +13,7 @@ MOD = "mods/kanto_field"
 ENGINE = "kanto-engine"
 COMPONENTS = ("firered", "asset_packs/pmd_red", MOD, ENGINE)
 RECEIPT = "kanto-rush-install.json"
-MENU_FILES = ("kanto_credit.lua", "kanto_profiles.lua", "kanto_menu_layout.lua",
+MENU_FILES = ("kanto_credit.lua", "kanto_title.lua", "kanto_profiles.lua", "kanto_menu_layout.lua",
               "kanto_new_game.lua", "kanto_starters.lua", "kanto_roster.lua")
 IMPORT_FILES = ("kanto_setup.lua", "kanto_import_firered.lua", "kanto_import_rescue.lua", "kanto_import_audio.lua")
 KERNEL_MODULES = ("combat_shapes", "behaviors", "sim", "poses", "combat_feedback")

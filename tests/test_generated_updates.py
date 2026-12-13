@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import play
 from installer import assets, receipt
-from installer.generators import import_dependencies
+from installer.generators import import_dependencies, mod_source, output_group
 
 
 class GeneratedUpdateTest(unittest.TestCase):
@@ -21,6 +21,37 @@ class GeneratedUpdateTest(unittest.TestCase):
         ctx = patch.object(sys, "path", [str(play.RUNTIME), str(play.ROOT / "combat"), *sys.path])
         ctx.start()
         self.addCleanup(ctx.stop)
+
+    def test_menu_art_follows_title_import_and_has_its_own_output(self):
+        from PIL import Image
+        name = receipt.MOD + "/assets/menu.png"
+        self.assertFalse(mod_source("assets/menu.png"))
+        self.assertEqual(output_group(name), "menu")
+        logo = "firered/data/generated/gba/intro/title_logo.png"
+
+        def fake_import(*args):
+            path = self.stage / logo
+            path.parent.mkdir(parents=True)
+            # The version badge below the wordmark must never reach the atlas.
+            image = Image.new("RGBA", (240, 160), "red")
+            image.paste("lime", (0, 0, 240, 59))
+            image.save(path)
+
+        def generate(group):
+            changes = set()
+            assets.generate(self.stage, {"gameplay": {}, "files": receipt.inventory(self.stage)},
+                            {group}, changes, damaged=set(), root=self.root, roms=(None, None),
+                            engine=None, executable=None, engine_source=None, run_love=None)
+            return changes
+
+        with patch.object(assets, "native_import", side_effect=fake_import):
+            self.assertEqual(generate("firered"), {logo, name})
+        with Image.open(self.stage / name) as atlas:
+            self.assertEqual(atlas.size, (480, 416))
+            logo_pixels = atlas.crop((0, 160, 240, 224))
+            self.assertEqual(logo_pixels.getpixel((120, 32)), (0, 255, 0, 255))
+            self.assertEqual(logo_pixels.getchannel("R").getextrema(), (0, 0))
+        self.assertEqual(generate("menu"), set())
 
     def test_compiler_changes_publish_only_new_changed_and_retired_outputs(self):
         names = ["library.lua", "field-effects-pack-0.lua", "field-effects-pack-1.lua",

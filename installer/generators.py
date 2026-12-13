@@ -46,7 +46,7 @@ def mod_source(name):
         return False
     return not (name.startswith(("field-", "assets/body/", "assets/effects/", "assets/shiny/"))
                 or name in {"library.lua", "kernel.lua", "combat_audio_profiles.lua", "kanto-backdrop.json",
-                            "lab/catalog.lua", "lab/species.png", "assets/shiny-stars.png",
+                            "lab/catalog.lua", "lab/species.png", "assets/menu.png", "assets/shiny-stars.png",
                             "assets/pidgey-shadow-flight.png", "assets/single-pin.png", "assets/single-seed.png"})
 
 
@@ -96,6 +96,7 @@ def asset_stamps(root):
         "shiny": hash_parts(files(combat / "shiny.py", combat / "rom.py", image_deps, *shiny_files)),
         "catalog": hash_parts([*files(combat / "rom.py", combat / "serialize.py"),
                                *function(lab, "build_catalog")]),
+        "menu": hash_parts(files(runtime / "menu_art.py", image_deps)),
         "portraits": hash_parts([*files(image_deps), *function(lab, "build_portraits")]),
         "audio": hash_parts([*files(runtime / "audio_profiles.py", runtime / "kanto_import_audio.lua", combat / "move_batches.py",
                                     combat / "compare.py", combat / "serialize.py"),
@@ -120,7 +121,7 @@ def output_group(name):
     if file.startswith("assets/shiny/"):
         return "shiny"
     return {
-        "lab/catalog.lua": "catalog", "lab/species.png": "portraits",
+        "lab/catalog.lua": "catalog", "lab/species.png": "portraits", "assets/menu.png": "menu",
         "combat_audio_profiles.lua": "audio", "field-species-scales.lua": "scales",
         "kernel.lua": "kernel", "kanto-backdrop.json": "backdrop",
         "assets/pidgey-shadow-flight.png": "shadow", "assets/shiny-stars.png": "stars",

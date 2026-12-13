@@ -94,6 +94,7 @@ class IncrementalSetupTest(unittest.TestCase):
         self.assertEqual(invalidated(), {"combat"})
         rule.write_text("")
         for path, groups in (
+            (runtime / "menu_art.py", {"menu"}),
             (runtime / "backdrop.json", {"backdrop"}),
             (runtime / "audio_profiles.py", {"audio"}),
             (runtime / "kanto_import_firered.lua", {"firered"}),

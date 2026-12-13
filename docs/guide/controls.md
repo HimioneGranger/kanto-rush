@@ -14,7 +14,7 @@ To erase a playthrough, choose **Continue**, select the profile, then choose **D
 
 ## New Game options
 
-All settings start at **No** for each new trainer. Highlight a setting and press left or right to change it. Choose **Start Game** when you’re ready.
+The **Randomizer** screen shows example Pokémon for starters, wild encounters and trainer teams. Your actual choices are revealed during play. All settings start at **No** for each new trainer. Highlight a setting and press left or right to change it. Choose **Start Game** when you’re ready.
 
 - **Skip Intro?** takes you straight to the boy or girl choice, your name and your rival’s name. You’ll see your trainer shrink into the overworld sprite and start in your bedroom.
 - **Randomize Starters?** changes the three Poké Balls in Oak’s lab. **No** gives you Bulbasaur, Charmander and Squirtle. **Yes (3-stage)** draws three different base species that can evolve at least twice in FireRed. Pichu qualifies through Pikachu and Raichu. **Yes (all)** draws from non-fossil base species in Kanto and Johto, including Eevee, whose evolutions are all one step away, and Ditto, which never evolves.
