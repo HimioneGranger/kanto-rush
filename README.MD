@@ -116,6 +116,22 @@ If your copy predates automatic updates for ZIP downloads, [download the current
 
 [Search the player guide](https://imp-tea.github.io/kanto-rush/) · [Read it offline](docs/guide/README.md) · [Report a problem](https://github.com/imp-tea/kanto-rush/issues)
 
+## Help shape Kanto Rush
+
+Kanto Rush is still a work in progress, and **pull requests are welcome!** Here are a few ways you can help.
+
+- ⚔️ Balance moves, abilities and combat mechanics
+- ✨ Improve animations and visual effects
+- 🗺️ Edit maps and make the world more interactive
+- 🎮 Add new features and gameplay mechanics
+- 🐛 Fix bugs and make the game easier to play
+
+Have an idea we haven’t thought of? Go for it! Small tweaks and ambitious new features are equally welcome. Check out the [developer guide](docs/development.md) to get started.
+
+OpenAI and Anthropic models were used in the creation of this mod. **AI-coded contributions are welcome.**
+
+Don’t code? You can still help by reporting bugs, suggesting features and sharing feedback through [GitHub Issues](https://github.com/imp-tea/kanto-rush/issues).
+
 ---
 
 Based on the [Pokemon Gen 1 Recompilation Project](https://github.com/bryanthaboi/gen1recomp) by BOIS CLUB GAMES, LLC.
