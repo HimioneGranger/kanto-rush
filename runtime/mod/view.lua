@@ -10,6 +10,7 @@ local g = love.graphics
 
 return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,flames)
   local waterMoves=water.Moves
+  local electricMoves=electric.Moves
   local clips, images, quads = {}, {}, {}
   local white={1,1,1}
   local triColors={{1,.25,.1},{.35,.8,1},{1,.9,.15}}
@@ -927,8 +928,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end)
       end
     end
-    for _,fx in ipairs(w.electric or {}) do
-      add(fx.x,fx.y,function(x,y) electric.draw(fx,x,y) end)
+    for _,field in ipairs(w.electric or {}) do
+      local draw=fx and electricMoves.draw or electric.draw
+      add(field.x,field.y,function(x,y) draw(field,x,y) end)
     end
     for _,beam in ipairs(w.beams) do
       local tune=kernel.sim.config(lib.moves[beam.key])
@@ -977,9 +979,11 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if fx then
       flames.collect(s,add)
       waterMoves.collect(s,add)
+      electricMoves.collect(w,add)
     end
     for _,p in ipairs(w.projectiles) do
-      local t=kernel.sim.config(lib.moves[p.key])
+      local recipe=lib.moves[p.key]
+      local t=kernel.sim.config(recipe)
       local px,py,progress,arc=emitters.projectilePosition(w,p,t,kernel.sim)
       p.fxX,p.fxY=px,py
       add(px,py+arc,function(x,y)
@@ -987,6 +991,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           g.setColor(1,.95,.65,.9);g.setLineWidth(2);local angle=math.atan2(p.dy,p.dx)
           g.arc('line','open',x,y,7,angle-1,angle+1);return
         end
+        if fx and recipe.move_type=="ELECTRIC" and electricMoves.projectile(p,x,y-arc) then return end
         local shot=fx and waterMoves.projectile(p)
         if shot then waterMoves.drawShot(p,shot,x,y-arc,progress);return end
         if p.water then
@@ -1052,7 +1057,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       if age and not (fx and flames.isImpact(e)) then
         local ex,ey=emitters.offset(e.emission,0)
         add(e.x+ex,e.y+ey,function(x,y)
-          if fx and waterMoves.effect(e,x,y) then return end
+          if fx and (waterMoves.effect(e,x,y) or electricMoves.effect(e,x,y)) then return end
           if e.furyGlow then kernel.combat_feedback.tintAmount(white,e.furyGlow) end
           if e.drawScale and e.drawScale~=1 then
             g.push('all');g.translate(x,y);g.scale(e.drawScale,e.drawScale)

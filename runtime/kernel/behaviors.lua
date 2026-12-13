@@ -306,7 +306,8 @@ end
 -- release. Once spawned it stays fixed, including misses and blocked hits.
 function delivery.strike(world,a,attack,recipe,S,tune,x,y)
  local sx,sy=Shapes.strikePoint(world,a,attack,tune,B.trackable)
- S.effect(world,tune.impact,sx,sy,attack.facing,nil,tune.impact_speed)
+ local fx=S.effect(world,tune.impact,sx,sy,attack.facing,nil,tune.impact_speed)
+ if fx then fx.impactKey=attack.key end
  for _,target in ipairs(world.actors) do
   if target.id~=a.id and target.hp>0 then
    local tx,ty=target.x+target.hurtX,target.y+target.hurtY
@@ -331,7 +332,8 @@ function delivery.self(world,a,attack,recipe,S,tune)
   a.statuses[tune.status].castId=attack.id
  end
  if tune.rest and a.sleep>0 then a.restPending=.5;a.attack=nil end
- S.effect(world,tune.impact,a.x+a.hurtX,a.y+a.hurtY,attack.facing,nil,tune.impact_speed)
+ local fx=S.effect(world,tune.impact,a.x+a.hurtX,a.y+a.hurtY,attack.facing,nil,tune.impact_speed)
+ if fx then fx.impactKey=attack.key end
  S.event(world,'self',a,recipe.name..(healed>0 and '  +'..healed or ''))
 end
 function delivery.beam(world,a,attack,recipe,S,tune,x,y)

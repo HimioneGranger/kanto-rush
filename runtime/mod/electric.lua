@@ -94,6 +94,7 @@ return function(kernel)
    for _,p in ipairs(segments) do line(p[1],p[2],p[3],p[4],width) end
   end
  end
+ E.stroke=stroke
  function E.draw(f,x,y)
   local tick=math.floor(f.age*24)
   if f.kind=='bolt' then

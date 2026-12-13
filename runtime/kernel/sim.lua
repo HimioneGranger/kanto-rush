@@ -477,7 +477,8 @@ function M.attack(world,a,key,aimx,aimy,input)
     and {cast=a.attack,target=priorLock} or nil
  end
  world.nextAttack=world.nextAttack+1;a.cooldowns[key]=B.config(recipe).cooldown;a.age=0
- M.effect(world,tune.precast,a.x+a.emitterX,a.y+a.emitterY,a.facing,nil,tune.precast_speed)
+ local precast=M.effect(world,tune.precast,a.x+a.emitterX,a.y+a.emitterY,a.facing,nil,tune.precast_speed)
+ if precast then precast.precastKey=key end
  local chargeEffect=M.effect(world,tune.charge_effect,tune.ground_fx and a.x or a.x+a.emitterX,
   tune.ground_fx and a.y or a.y+a.emitterY,a.facing,nil,tune.release_speed)
  if chargeEffect then chargeEffect.chargeKey=key end

@@ -170,6 +170,7 @@ local GroundTerrain = module("ground_terrain.lua")(require("src.core.game3.colli
 Misty.Ground = module("ground_zones.lua")(kernel,Channel,GroundTerrain)
 local Vines = module("vines.lua")(kernel)
 local Electric = module("electric.lua")(kernel)
+Electric.Moves = module("electric_moves.lua",kernel,Electric.stroke)
 local Emitters = module("emitters.lua")
 local BattleClock = module("battle_clock.lua")
 local awardExperience = module("experience.lua")
