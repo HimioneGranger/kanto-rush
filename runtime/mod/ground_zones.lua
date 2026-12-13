@@ -181,7 +181,7 @@ return function(K,Channel,Terrain)
    elseif rev=='s_water'then
     if w.surfaces then w.surfaces:wet(a.x,a.y,36) end
     field(w,a,c,r,'water',36,7);G.extinguish(w)
-    if t.impact then local e=S.effect(w,t.impact,a.x,a.y,c.facing);if e then e.offsetScale=0 end end
+    if t.impact then local e=S.effect(w,t.impact,a.x,a.y,c.facing);if e then e.offsetScale=0;e.impactKey=c.key end end
     return true
    end
    return release and release(a,c,r)

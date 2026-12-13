@@ -9,6 +9,7 @@ local BattleUI = require("src.core.game3.battle.ui")
 local g = love.graphics
 
 return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndicator,vines,electric,emitters,attackIndicator,spriteFitting,setupMoves,zoneMoves,trickMoves,finisherMoves,combatControls,complexMoves,mistyStats,statusTiming,battleFlow,shotMoves,groundZones,water,highlight,vermilion,finale,confusionView,towerGhost,safariView,safariPilot,flames)
+  local waterMoves=water.Moves
   local clips, images, quads = {}, {}, {}
   local white={1,1,1}
   local triColors={{1,.25,.1},{.35,.8,1},{1,.9,.15}}
@@ -462,6 +463,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       for _,f in ipairs(w.sGroundFields or {})do
         add(f.x,f.y,function(x,y)
           groundZones.draw(w,f,x,y)
+          if fx and f.kind=="water" then waterMoves.pool(w,f,x,y) end
           if f.kind=='gas'or f.kind=='smog'then
             local id=kernel.sim.config(f.recipe).area_effect
             drawClip(lib.effects[tostring(id)],f.facing,f.age,x,y,true,math.min(1,(f.duration-f.age)/.5),0)
@@ -815,7 +817,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       end
     end
     for _,f in ipairs(w.pShotFX or {})do
-      add(f.x,f.y,function(x,y)shotMoves.drawFX(w,f,x,y,drawClip,lib.effects[tostring(f.effect)],lib.timebase.seconds_per_tick)end)
+      add(f.x,f.y,function(x,y)
+        if fx and f.kind=="water" then waterMoves.pulse(f,x,y)
+        else shotMoves.drawFX(w,f,x,y,drawClip,lib.effects[tostring(f.effect)],lib.timebase.seconds_per_tick) end
+      end)
     end
     for _,f in ipairs(w.trickFX or {})do add(f.x,f.y,function(x,y)trickMoves.drawFX(f,x,y)end)end
     if w.weather then
@@ -931,7 +936,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       if tune.revision=='p_hyper'then
         add(beam.x,beam.y,function(x,y)shotMoves.drawBeam(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick,emitters.offset)end)
       elseif tune.revision=='cannon' then
-        add(beam.x,beam.y,function(x,y)finisherMoves.cannon(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick)end)
+        add(beam.x,beam.y,function(x,y)
+          if fx then waterMoves.cannon(beam,w.actors[beam.owner],x,y)
+          else finisherMoves.cannon(beam,x,y,drawClip,clip,lib.timebase.seconds_per_tick) end
+        end)
       elseif tune.revision=='solar' then
         add(beam.x,beam.y,function(x,y)trickMoves.solar(beam,x,y)end)
       elseif clip then
@@ -966,7 +974,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         end
       end)
     end
-    if fx then flames.collect(s,add) end
+    if fx then
+      flames.collect(s,add)
+      waterMoves.collect(s,add)
+    end
     for _,p in ipairs(w.projectiles) do
       local t=kernel.sim.config(lib.moves[p.key])
       local px,py,progress,arc=emitters.projectilePosition(w,p,t,kernel.sim)
@@ -976,6 +987,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           g.setColor(1,.95,.65,.9);g.setLineWidth(2);local angle=math.atan2(p.dy,p.dx)
           g.arc('line','open',x,y,7,angle-1,angle+1);return
         end
+        local shot=fx and waterMoves.projectile(p)
+        if shot then waterMoves.drawShot(p,shot,x,y-arc,progress);return end
         if p.water then
           g.setColor(.3,.75,1,.75);g.circle('fill',x,y,3);g.setColor(.8,1,1,.9);g.circle('line',x,y,3);return
         end
@@ -1039,6 +1052,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       if age and not (fx and flames.isImpact(e)) then
         local ex,ey=emitters.offset(e.emission,0)
         add(e.x+ex,e.y+ey,function(x,y)
+          if fx and waterMoves.effect(e,x,y) then return end
           if e.furyGlow then kernel.combat_feedback.tintAmount(white,e.furyGlow) end
           if e.drawScale and e.drawScale~=1 then
             g.push('all');g.translate(x,y);g.scale(e.drawScale,e.drawScale)

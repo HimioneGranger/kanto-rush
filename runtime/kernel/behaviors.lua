@@ -383,7 +383,8 @@ function delivery.area(world,a,attack,recipe,S,tune,x,y)
   end
  end end
  if tune.impact_on_miss and not attack.playedImpact then
-  S.effect(world,tune.impact,a.x+a.hurtX,a.y+a.hurtY,attack.facing,nil,tune.impact_speed)
+  local fx=S.effect(world,tune.impact,a.x+a.hurtX,a.y+a.hurtY,attack.facing,nil,tune.impact_speed)
+  if fx then fx.impactKey=attack.key end
  end
  if world.hitAreaObstacles then
   connected=world.hitAreaObstacles(a.x,a.y,tune.range,recipe,attack) or connected
@@ -424,6 +425,7 @@ function B.release(world,a,attack,recipe,S)
  local offset=(tune.ring_waves or tune.center_on_feet) and 0 or a.emitterForward
  local fx=S.effect(world,tune.release,tune.ground_fx and a.x or x+attack.dx*offset,
   tune.ground_fx and a.y or y+attack.dy*offset,attack.facing,nil,tune.release_speed)
+ if fx then fx.releaseKey=attack.key end
  if fx and not tune.center_on_feet and not tune.ground_fx and world.emission then fx.emission=world.emission(world,a,attack,recipe) end
  if tune.ring_waves and fx then fx.scale=tune.range/40 end
  assert(delivery[tune.kind],'Unsupported delivery family '..tostring(tune.kind))(world,a,attack,recipe,S,tune,x,y)

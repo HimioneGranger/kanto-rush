@@ -478,8 +478,9 @@ function M.attack(world,a,key,aimx,aimy,input)
  end
  world.nextAttack=world.nextAttack+1;a.cooldowns[key]=B.config(recipe).cooldown;a.age=0
  M.effect(world,tune.precast,a.x+a.emitterX,a.y+a.emitterY,a.facing,nil,tune.precast_speed)
- M.effect(world,tune.charge_effect,tune.ground_fx and a.x or a.x+a.emitterX,
+ local chargeEffect=M.effect(world,tune.charge_effect,tune.ground_fx and a.x or a.x+a.emitterX,
   tune.ground_fx and a.y or a.y+a.emitterY,a.facing,nil,tune.release_speed)
+ if chargeEffect then chargeEffect.chargeKey=key end
  M.event(world,'cast',a,recipe.name)
  if world.onAttackStarted then world.onAttackStarted(a,a.attack,recipe)end
  return true
@@ -1033,7 +1034,8 @@ function M.step(world,dt,inputs)
     if not connected and not reflected and tune.expire_impact then M.effect(world,tune.impact,p.x,p.y,p.facing,nil,tune.impact_speed) end
    else
     if obstacle and world.hitObstacle then world.hitObstacle(obstacle,recipe,p.attack,p.shot) end
-    M.effect(world,tune.impact,p.x,p.y,p.facing,nil,tune.impact_speed)
+    local fx=M.effect(world,tune.impact,p.x,p.y,p.facing,nil,tune.impact_speed)
+    if fx then fx.impactKey=p.key end
     M.event(world,'blocked',world.actors[p.owner],'Blocked')
    end
    if not reflected and p.legHits and (victim or decoy) then

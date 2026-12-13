@@ -2,7 +2,7 @@
 -- (damage contacts, projectile ends, ground bursts, knockback, dodges and
 -- knockouts) and spawns presentation only; no rule or timing outside the
 -- knockout freeze changes. See vfx.lua for the renderer.
-return function(kernel,lib,VFX,ground,flames)
+return function(kernel,lib,VFX,ground,flames,waterMoves)
   local S=kernel.sim
   local F={}
   local P=VFX.palettes
@@ -153,7 +153,7 @@ return function(kernel,lib,VFX,ground,flames)
     local count=#w.projectiles
     local density=math.min(1,6/math.max(1,count))
     for _,p in ipairs(w.projectiles) do
-      if not flames.profile(p) then
+      if not flames.profile(p) and not waterMoves.projectile(p) then
         local recipe=lib.moves[p.key]
         local t=kind(recipe)
         local x,y=p.fxX or p.x,p.fxY or p.y
@@ -339,6 +339,7 @@ return function(kernel,lib,VFX,ground,flames)
     local ended=w.onProjectileEnded
     w.onProjectileEnded=function(owner,p,recipe,reason,victim,connected,obstacle)
       if ended then ended(owner,p,recipe,reason,victim,connected,obstacle) end
+      waterMoves.ended(s,p)
       endProjectile(s,owner,p,recipe,reason,victim,connected,obstacle)
     end
     if s.surfaces then surfaceHooks(s,fx,s.surfaces) end

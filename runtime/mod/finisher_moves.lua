@@ -115,7 +115,9 @@ return function(K)
     local stop=S.wallTime(w,x,y,c.dx*t.range,c.dy*t.range,t.radius,-a.emitterY)
     w.beams[#w.beams+1]={owner=a.id,key=c.key,attack=c,x=x,y=y,dx=c.dx,dy=c.dy,
      facing=c.facing,length=t.range*(stop or 1),age=0,duration=.36}
-    S.effect(w,t.release,x,y,c.facing);beamHit(w,a,c,r);c.spentContact=true
+    local fx=S.effect(w,t.release,x,y,c.facing)
+    if fx then fx.releaseKey=c.key end
+    beamHit(w,a,c,r);c.spentContact=true
     return true
    elseif t.revision=='mirror'then
     local m=c.mirror;if not m then return true end

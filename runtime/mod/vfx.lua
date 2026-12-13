@@ -185,7 +185,7 @@ end
 -- ---------------------------------------------------------------------------
 -- Instance
 function V.new(disabled)
-  local self=setmetatable({enabled=V.enabled and not disabled,particles={},rings={},glows={},slashes={},decals={},live={},bolts={},
+  local self=setmetatable({enabled=V.enabled and not disabled,particles={},rings={},splashes={},glows={},slashes={},decals={},live={},bolts={},
     trauma=0,kickX=0,kickY=0,shakeTime=0,cap=700,decalCap=48,
     rng=love.math.newRandomGenerator(os.time())},V)
   return self
@@ -295,6 +295,7 @@ function V:update(dt)
       end
     end
   end
+  step(self.splashes,dt)
   step(self.rings,dt);step(self.glows,dt);step(self.slashes,dt);step(self.decals,dt);step(self.bolts,dt)
 end
 -- Real-time camera response. Trauma squared drives a smooth multi-sine
