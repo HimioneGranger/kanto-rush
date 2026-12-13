@@ -128,6 +128,44 @@ return function(game)
       assert(victreebel and victreebel.maps.FR_SAFARI_ZONE_EAST)
     end
   end
+  local function verifyCatchRates()
+    local Catching = require("src.core.game3.battle.catching")
+    local Schema = require("src.core.game3.save_schema_firered")
+    local shuffled = Schema.newGame({name="LEAF"})
+    require("src.mods.Runtime").emit("save.created",{game=game,save=shuffled,shuffleWild=true})
+    shuffled = Schema.fromSaveTable(Schema.toSaveTable(shuffled))
+    local regular = {modData={kantoTrainerTeams={},kantoStarters={1,4,7}}}
+    local wild = {wild=true}
+    local mon = {species=214,level=4,hp=1,maxHp=20} -- Heracross
+    local target = {species=mon.species,mon=mon}
+    local function odds(session, state, ball)
+      return Catching.catchOdds(ball or 4, target, state or wild, session)
+    end
+    assert(odds(regular)==43 and odds(shuffled)==116)
+    assert(odds(nil,{wild=true,session=shuffled})==116)
+    -- A roll between the two shake thresholds fails only on the regular save.
+    local function roll() return 48000 end
+    assert(not Catching.tryCatch(4,target,{wild=true},regular,roll))
+    assert(Catching.tryCatch(4,target,{wild=true},shuffled,roll))
+    assert(odds(shuffled,wild,3)==174 and odds(shuffled,wild,2)==232)
+    target.status="SLP"
+    assert(odds(shuffled)==232 and odds(shuffled,wild,3)==255)
+    target.status=nil
+    for _,flag in ipairs({"singleWild","wildScripted","legendary","roamer","safari"}) do
+      assert(odds(shuffled,{wild=true,[flag]=true})==43,flag)
+    end
+    assert(odds(shuffled,{wild=false})==43)
+    -- A Great Ball at half HP cancels the HP factor, exposing the exact base rate.
+    mon.hp=mon.maxHp/2
+    for _,case in ipairs({{1,45},{2,120},{5,120},{6,100},{10,100},{11,80},{15,80},{16,60},{20,60},{21,45}}) do
+      mon.level=case[1]
+      assert(odds(shuffled,wild,3)==case[2] and odds(regular,wild,3)==45, "Heracross Lv. "..mon.level)
+    end
+    assert(Pokemon.speciesMeta(214).catchRate==45)
+    mon.species,target.species,mon.level=16,16,4 -- Pidgey's natural rate is higher.
+    assert(odds(shuffled)==170 and odds(regular)==170)
+    print("PASS shuffled catch rates, level boundaries, special encounters and ordinary saves")
+  end
   local function verifyEarlyCatches()
     local Schema = require("src.core.game3.save_schema_firered")
     local Runtime = require("src.core.game3.runtime")
@@ -355,6 +393,7 @@ return function(game)
     end
     total, lowest, highest = total + early, math.min(lowest,early), math.max(highest,early)
   end
+  verifyCatchRates()
   verifyEarlyCatches()
   verifyLiveForest(nil)
   assert(total/256 > original)

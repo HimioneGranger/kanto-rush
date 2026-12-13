@@ -2,6 +2,20 @@ local Pokemon = require("src.core.game3.pokemon")
 local Sections = require("src.import.gba.map_sections_extract")
 local Shuffle = {}
 
+-- The field bridge marks scripted, legendary, roaming and Safari fights
+-- singleWild. The native fallback keeps their individual flags instead.
+function Shuffle.baseCatchRate(nextHook, mon, battle, session)
+  local rate = nextHook()
+  if not (session and session.modData and session.modData.kantoWildShuffle)
+    or battle.singleWild or battle.wildScripted or battle.legendary or battle.roamer or battle.safari then
+    return rate
+  end
+  local level = mon and mon.level
+  if not level or level < 2 or level > 20 then return rate end
+  local minimum = level <= 5 and 120 or level <= 10 and 100 or level <= 15 and 80 or 60
+  return math.max(rate, minimum)
+end
+
 -- Nearby stretches where seeing a different species on the next route matters.
 local neighbors = {}
 for i, stretch in ipairs({

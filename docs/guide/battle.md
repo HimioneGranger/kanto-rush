@@ -35,6 +35,8 @@
 
 On Route 1, walk through grass once you have Poké Balls. Weaken a wild opponent, then select a ball with D-pad up/down or Z/C and use it with X while in range of Red. Regular wild fights throw at the **selected living opponent**. A Dive Ball also checks whether that opponent is in water. The Safari Zone gives Red a separate aimed throw. [Battle items](items.md) · [Safari Zone](safari.md)
 
+If you enabled **Shuffle wild encounters**, some hard-to-catch species are [easier to catch at low levels](encounters.md#catching-low-level-pokémon).
+
 If two or three wild Pokémon appear, press B or E to change targets. A successful catch can leave opponents still fighting. After the catch screens, check your target again. A catch can join your party or go to an available PC slot when the party is full. To leave an escapable wild battle, hold Back / R for one second. [Wild group encounters](encounters.md) · [Capture sequence](../../runtime/mod/capture.lua)
 
 ## Switching, rewards and evolution

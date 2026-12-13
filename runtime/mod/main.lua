@@ -45,6 +45,7 @@ local EncounterPolicy = module("encounters.lua")
 EncounterPolicy.rescueSpecies = library.rescueScales
 EncounterPolicy.eachWildPool = module("wild_pools.lua")
 local WildShuffle = module("wild_shuffle.lua")
+mod.hooks:wrap("catch.base_rate",WildShuffle.baseCatchRate)
 function EncounterPolicy.resolvePool(pool, session)
   local plan = session and session.modData and session.modData.kantoWildShuffle
   EncounterPolicy.addHabitats(pool, plan)
@@ -694,7 +695,7 @@ local function throwBall(s,ballId,contactChance,confirmed)
   s.foe.hp=b.hp
   local status=Conditions.fieldStatus(b)
   local target={species=s.foe.species,mon=s.foe,status=status,type1=b.battler.type1,type2=b.battler.type2}
-  local st={wild=true,session=session,safari=s.safari~=nil,safariState=s.safari,terrain=ground.inWater(s.ground,b.x,b.y) and "water" or "land",
+  local st={wild=true,singleWild=s.singleWild,session=session,safari=s.safari~=nil,safariState=s.safari,terrain=ground.inWater(s.ground,b.x,b.y) and "water" or "land",
     turn=1+math.floor(s.world.time/5)}
   local caught,shakes
   if contactChance then
@@ -1075,7 +1076,7 @@ local function openEncounter(nextHook,game,enc)
   local s={lab=enc.lab,dojoGroup=enc.lab and #rows>1,dojoRosterMoves=enc.lab and enc.lab.moves,staticNpc=staticNpc,trainerTower=enc.trainerTower,trainerPic=enc.foe.trainerPicId,roamer=enc.foe.roamer,towerGhost=ghost,dojo=enc.dojo,world=w,game=game,mon=team[1],team=team,teamSlots=teamSlots,slot=1,opponents=opponents,enemySlot=1,
     foe=opponents[1],partyRoster=enc.party,complete=enc.complete,cancel=enc.cancel,ground=stage,
     trainerId=tid,trainerClass=trainerClass,trainerName=enc.foe.trainerName,aiSkill=Leaders.aiSkill(tid,trainerClass,enc.trainerTower),leaderTuning=Leaders.tuning(tid,trainerClass),prize=tid and not enc.trainerTower and math.min(Prize.calc(tid,{double=enc.fieldPair}),Prize.MAX_MONEY-game.session.money),
-    firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,
+    firstBattle=enc.firstBattle,earlyRival=enc.earlyRival,singleWild=enc.singleWild,
     canConcede=enc.firstBattle and game.session.modData.kantoStarters~=nil,
     clock=BattleClock.new(),intro=1.15,introPrompt=true,age=0,endAge=0,blackout=0,accumulator=0,hitLag=0,
     healthNumbers={},held={},keys={},lx=0,ly=0,rx=0,ry=0,walkSpeed=a.speed}

@@ -346,6 +346,19 @@ index a53afbd..3b7602b 100644
 +    src:setPitch(opts.pitch or 1) -- cached sources can have a previous menu pitch
      Audio._seSources[#Audio._seSources + 1] = src
      Audio._seByPlayer[mplay] = src
+diff --git a/src/core/game3/battle/catching.lua b/src/core/game3/battle/catching.lua
+index 312633a..88e7a88 100644
+--- a/src/core/game3/battle/catching.lua
++++ b/src/core/game3/battle/catching.lua
+@@ -137,5 +137,8 @@ function Catching.catchOdds(itemId, foeBattler, st, session)
+   if num == 5 and st and st.safariState then
+     local Rules = require("src.core.game3.battle.rules")
+     catchRate = Rules.safari.ballCatchRate(st.safariState)
++  elseif st and st.wild and ModRuntime.wantsHook("catch.base_rate") then
++    catchRate = ModRuntime.call("catch.base_rate", function() return catchRate end,
++      foeBattler and foeBattler.mon, st, session or st.session)
+   end
+
 diff --git a/src/core/game3/breeding.lua b/src/core/game3/breeding.lua
 index 89d1f30..0e8d315 100644
 --- a/src/core/game3/breeding.lua

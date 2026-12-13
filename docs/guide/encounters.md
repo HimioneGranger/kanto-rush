@@ -8,6 +8,20 @@ If you chose Charmander, you can still catch both other starters. With the defau
 
 The default world mixes Kanto and Johto from Route 1 onward. Choose **Shuffle wild encounters? → Yes** to shuffle whole resident populations among compatible habitats. Eligible partners come from a similar habitat and point in the story, with base encounter rates within a factor of two. The game draws a partner at random, favoring variety on nearby routes. Similar levels, rarity and base stats give pairs more weight, with plenty of room for different-strength species to trade places. A population with no suitable partner stays put. Slots retain their levels, each species keeps its number of resident areas and its encounter method (grass, Surf, a specific rod or Rock Smash), and the shuffle preserves the early Cut, Surf and Strength users. Scripted encounters and the Tanoby chambers keep their original populations. The Safari Zone East Victreebel is omitted on randomized saves. The shuffle is rolled once per trainer and stays the same when you save and reload. The tables below show the default habitats. For your own layout, open a species’ Pokédex Area page or visit the Cerulean scientist.
 
+### Catching low-level Pokémon
+
+With **Shuffle wild encounters? → Yes**, ordinary wild Pokémon at levels 2–20 get a minimum base catch rate. If the species already has a higher rate, it keeps it. Each throw uses the selected Pokémon’s level, even in a group.
+
+| Wild Pokémon level | Minimum base catch rate (out of 255) |
+|---|---:|
+| 2–5 | 120 |
+| 6–10 | 100 |
+| 11–15 | 80 |
+| 16–20 | 60 |
+| 21 and up | Usual species rate |
+
+HP, ball type and status still affect the final chance. For example, a level 4 Heracross at 1 of 20 HP with no status condition has about a **45%** chance per Poké Ball on a shuffled save, up from **17%**. Scripted encounters, legendary Pokémon, roaming Pokémon and Safari Zone throws keep their usual rules.
+
 ## Johto alongside Kanto
 
 These percentages are base shares within the indicated method in an unrandomized game. The original Sevii habitats still apply. Delibird lives in Icefall Cave and Unown appears in the Tanoby chambers after solving Tanoby Key.
