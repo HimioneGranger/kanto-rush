@@ -6,17 +6,8 @@ local Flame = {}
 local solverHz, appearanceHz = 60, 12
 local dt, resolution, velocityRange = 1/solverHz, 2, 128
 local empty = {}
-local profiles = {
-  EMBER        = {radius=2.3, jet=30},
-  FLAMETHROWER = {radius=3.5, jet=86, spread=3.2},
-  FIRE_BLAST   = {travels=true, radius=5.0, jet=50, spokes=true},
-  WILL_O_WISP  = {travels=true, radius=4.2, jet=18, palette=1},
-  SACRED_FIRE  = {travels=true, radius=5.1, jet=48, palette=2},
-}
-
-function Flame.profile(p)
-  if not p.water and not p.shockwave then return profiles[p.key:match(":MOVE_(.+)$")] end
-end
+local sources = ...
+Flame.profile, Flame.isRing, Flame.isImpact = sources.profile, sources.isRing, sources.isImpact
 
 local inject, advance, display, quad
 local function shaders()
@@ -31,7 +22,7 @@ local function shaders()
   advance = g.newShader([[
     extern Image inlet;
     extern vec2 origin, shift;
-    extern float span, oldSpan, clock;
+    extern float span, oldSpan, clock, retention;
     vec4 gas(Image field, vec2 uv) {
       if (min(uv.x,uv.y) < 0.0 || max(uv.x,uv.y) >= 1.0) return vec4(0.,0.,0.5,0.5);
       return Texel(field,uv);
@@ -58,6 +49,7 @@ local function shaders()
       vec2 air = curl + vec2(0.0,-30.0);
       vec2 back = oldUV - (velocity + air)/(60.0*oldSpan);
       vec4 prev = gas(field,back);
+      prev.rg *= retention;
       vec4 feed = Texel(inlet,uv);
       // Fuel-rich pockets burn brightest as they entrain fresh air. Vary the
       // inlet mixture in space and time rather than lighting each shot solid.
@@ -154,7 +146,6 @@ local function domain(f)
 end
 
 local function simulate(f)
-  local spec=f.profile
   local x,y,size=domain(f)
   local previous,oldSize=f.pair,f.size
   if oldSize~=size then f.pair=targets(size) end
@@ -163,11 +154,9 @@ local function simulate(f)
   g.origin(); g.scale(resolution); g.translate(-x,-y)
   g.setBlendMode("alpha","alphamultiply"); g.setShader(inject)
   for _,s in ipairs(f.sources) do
-    local p,r = s.p,spec.radius+(spec.spread or 0)*s.progress
-    local vx,vy = p.dx*spec.jet,p.dy*spec.jet
-    if p.grounded then vx,vy=0,-10 end
-    stamp(s.x,s.y,r,vx,vy,1)
-    if spec.spokes then
+    local r,vx,vy=s.radius,s.vx,s.vy
+    stamp(s.x,s.y,r,vx,vy,s.strength)
+    if f.profile.spokes then
       -- Five fuel jets, each depositing momentum into the surrounding gas.
       for i=0,4 do
         local angle=i*math.pi*.4-math.pi*.5
@@ -182,6 +171,7 @@ local function simulate(f)
   g.setShader(advance); advance:send("inlet",inlet)
   advance:send("origin",{x,y}); advance:send("shift",{x-(f.x or x),y-(f.y or y)})
   advance:send("span",size); advance:send("oldSpan",oldSize or size)
+  advance:send("retention",f.profile.retention or 1)
   advance:send("clock",f.tick*dt+f.phase)
   g.setColor(1,1,1,1)
   local input=(previous or pair)[1]
@@ -192,12 +182,11 @@ local function simulate(f)
   f.x,f.y,f.size=x,y,size
 end
 
--- Publish palette-mapped frames on the battle clock. A solitary traveling
--- shot carries its held image. A multi-source jet or a cooling wake holds
+-- Publish palette-mapped frames on the battle clock. Traveling shots and
+-- melee attacks carry their held image. A multi-source jet or a cooling wake holds
 -- its frame in arena space, including while the camera moves.
 local function present(f)
   local index=math.floor((f.tick-1)*appearanceHz/solverHz)
-  local source=f.profile.travels and #f.sources==1 and f.sources[1]
   if index~=f.frameIndex then
     if not f.frame or f.frame:getWidth()~=f.size then
       if f.frame then f.frame:release() end
@@ -209,38 +198,21 @@ local function present(f)
     g.draw(f.pair[1],0,0,0,1/resolution)
     f.frameIndex,f.frameX,f.frameY=index,f.x,f.y
     f.offsetX,f.offsetY=0,0
-    f.anchor=source
+    f.lights=f.hasLight and f.sources or nil
+    f.anchor,f.anchorX,f.anchorY=f.follow,f.cx,f.cy
   end
-  if source and f.anchor and source.p==f.anchor.p then
-    f.offsetX,f.offsetY=source.x-f.anchor.x,source.y-f.anchor.y
+  if f.follow and f.follow==f.anchor then
+    f.offsetX,f.offsetY=f.cx-f.anchorX,f.cy-f.anchorY
   end
 end
 
-local function step(s,projectiles,sim,emitters)
+local function step(s,coolingOnly)
+  for _,f in ipairs(s.flameFields or empty) do
+    f.sources={}
+    f.follow,f.hasLight=nil,nil
+  end
+  if not coolingOnly then sources.collect(s) end
   local layers=s.flameFields
-  for _,f in ipairs(layers or empty) do
-    f.sources={}; f.left,f.top,f.right,f.bottom=math.huge,math.huge,-math.huge,-math.huge
-  end
-  for _,p in ipairs(projectiles) do
-    local spec=Flame.profile(p)
-    if spec then
-      if not layers then layers={}; s.flameFields=layers end
-      local cast=p.attack or p
-      local field
-      for _,f in ipairs(layers) do if f.cast==cast and f.profile==spec then field=f; break end end
-      if not field then
-        field={cast=cast,profile=spec,sources={},tick=0,phase=((cast.id or 0)%47)*.37,
-          left=math.huge,top=math.huge,right=-math.huge,bottom=-math.huge}
-        layers[#layers+1]=field
-      end
-      local tune=sim.config(s.world.library.moves[p.key])
-      local x,y,progress=emitters.projectilePosition(s.world,p,tune,sim)
-      field.sources[#field.sources+1]={p=p,x=x,y=y,progress=progress}
-      field.left,field.top=math.min(field.left,x),math.min(field.top,y)
-      field.right,field.bottom=math.max(field.right,x),math.max(field.bottom,y)
-      field.sortY=p.y+(p.emission and p.emission.groundOffset or 0)+.01
-    end
-  end
   if not layers or #layers==0 then return end
   g.push("all"); g.origin(); g.setScissor(); g.setColorMask(true,true,true,true)
   shaders()
@@ -248,7 +220,7 @@ local function step(s,projectiles,sim,emitters)
     local f=layers[i]
     f.tick=f.tick+1
     f.cooling=#f.sources>0 and 0 or (f.cooling or 0)+dt
-    if f.cooling>.55 then
+    if f.cooling>(f.profile.linger or .55) then
       recycle(f.size,f.pair)
       f.frame:release()
       table.remove(layers,i)
@@ -263,24 +235,53 @@ end
 
 -- Sample positions at the combat tick, including frames that run several
 -- physics steps. Residual heat can cool during the end-of-battle animation.
-function Flame.update(s,elapsed,sim,emitters,coolingOnly)
-  local sources=coolingOnly and empty or s.world.projectiles
-  if #sources==0 and not s.flameFields then return end
+function Flame.update(s,elapsed,coolingOnly)
   s.flameAccumulator=math.min((s.flameAccumulator or 0)+elapsed,4*dt)
   while s.flameAccumulator>=dt do
     s.flameAccumulator=s.flameAccumulator-dt
-    step(s,sources,sim,emitters)
+    step(s,coolingOnly)
   end
+end
+
+-- Add warm light to the existing terrain without replacing its colors.
+function Flame.groundLight(x,y,scale)
+  g.setColor(1,.55,0,.125*scale)
+  g.ellipse("fill",x,y,5,2)
+  g.setColor(1,.55,0,.10*scale)
+  g.ellipse("fill",x,y,3,1)
+end
+
+local function floor(entry)
+  entry.kind="combat_ground"
+  entry.fixedPriority,entry.priority,entry.subpriority=true,2,math.huge
 end
 
 function Flame.collect(s,add)
   for _,f in ipairs(s.flameFields or empty) do
     local left,top=f.frameX+f.offsetX,f.frameY+f.offsetY
-    add(left+f.frame:getWidth()/2,f.sortY,function(x,y)
+    local center=left+f.frame:getWidth()/2
+    local function light(x,y)
+      g.setBlendMode("add","alphamultiply")
+      local dx,dy=x-center+f.offsetX,y-f.sortY+f.offsetY
+      for _,v in ipairs(f.lights) do
+        if v.groundY then
+          -- Adjacent sources overlap on a continuous rim.
+          Flame.groundLight(dx+v.x,dy+v.groundY,v.strength*(f.profile.floor and .5 or 1))
+        end
+      end
+    end
+    local function draw(x,y)
+      if f.profile.floor and f.lights then light(x,y) end
       g.setColor(1,1,1,1)
       g.setBlendMode("alpha","premultiplied")
       g.draw(f.frame,math.floor(x-f.frame:getWidth()/2+.5),math.floor(y+top-f.sortY+.5))
-    end,f.sortY)
+    end
+    if f.profile.floor then
+      floor(add(center,f.sortY,draw,-math.huge))
+    else
+      if f.lights then floor(add(center,f.sortY,light,-math.huge)) end
+      add(center,f.sortY,draw,f.sortY)
+    end
   end
 end
 return Flame

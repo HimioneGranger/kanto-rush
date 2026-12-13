@@ -2,7 +2,7 @@
 -- (damage contacts, projectile ends, ground bursts, knockback, dodges and
 -- knockouts) and spawns presentation only; no rule or timing outside the
 -- knockout freeze changes. See vfx.lua for the renderer.
-return function(kernel,lib,VFX,ground,flames,emitters)
+return function(kernel,lib,VFX,ground,flames)
   local S=kernel.sim
   local F={}
   local P=VFX.palettes
@@ -329,7 +329,7 @@ return function(kernel,lib,VFX,ground,flames,emitters)
     local afterStep=w.afterStep
     w.afterStep=function(dt)
       if afterStep then afterStep(dt) end
-      if not (w.winner or s.cut or s.transfer) then flames.update(s,dt,S,emitters) end
+      if not (w.winner or s.cut or s.transfer) then flames.update(s,dt) end
     end
     local onHit=w.onDamageHit
     w.onDamageHit=function(target,attack,damage,recipe,armored)
@@ -349,7 +349,7 @@ return function(kernel,lib,VFX,ground,flames,emitters)
   function F.update(s,dt)
     local fx=s.vfx
     if not fx or not fx.enabled or dt<=0 then return end
-    if s.flameFields and (s.world.winner or s.cut or s.transfer) then flames.update(s,dt,S,emitters,true) end
+    if s.flameFields and (s.world.winner or s.cut or s.transfer) then flames.update(s,dt,true) end
     fx.observe(dt)
     fx:update(dt)
   end

@@ -686,6 +686,7 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
   local effect=M.effect(world,tune.impact,x,y,attack.facing,(tune.pull or tune.revision=="poison" or tune.impact_follow) and target or nil,tune.impact_speed)
   if effect then
    if tune.impact_on_miss then attack.playedImpact=true end
+   effect.impactKey=attack.key
    effect.drawScale=tune.impact_scale
    if tune.revision=='fury_cutter' then effect.furyGlow=(attack.mistyNativePower or 10)/160 end
   end

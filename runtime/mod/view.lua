@@ -358,7 +358,9 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         add(actor.x,actor.y,function(x,y)complexMoves.drawActor(w,actor,x,y);statusTiming.drawActor(w,actor,x,y);shotMoves.drawActor(w,actor,x,y,emitters.offset)end,actor.y+1)
       end end
       for _,f in ipairs(w.finishers or {})do
-        add(f.x,f.y-f.emitterY,function(x,y)finisherMoves.draw(w,f,x,y)end)
+        if not (fx and flames.isRing(f)) then
+          add(f.x,f.y-f.emitterY,function(x,y)finisherMoves.draw(w,f,x,y)end)
+        end
       end
       for _,coin in ipairs(w.coins or {}) do
         add(coin.x,coin.y,function(x,y)
@@ -371,8 +373,10 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
       end
       for _,zone in ipairs(w.combatZones or {})do
-        local floor=add(zone.x,zone.y-zone.emitterY,function(x,y)zoneMoves.draw(w,zone,x,y)end,-math.huge)
-        floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
+        if not (fx and flames.isRing(zone)) then
+          local floor=add(zone.x,zone.y-zone.emitterY,function(x,y)zoneMoves.draw(w,zone,x,y)end,-math.huge)
+          floor.kind='combat_ground';floor.fixedPriority,floor.priority,floor.subpriority=true,2,math.huge
+        end
       end
       for _,patch in pairs(w.mudPatches or {})do
         local floor=add(patch.x,patch.y,function(x,y)setupMoves.drawMud(patch,x,y)end,-math.huge)
@@ -995,10 +999,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if p.grounded then
           local blend,alphaMode=g.getBlendMode()
           g.setBlendMode("add","alphamultiply")
-          g.setColor(1,.55,0,.125)
-          g.ellipse("fill",x,y+3,5,2)
-          g.setColor(1,.55,0,.10)
-          g.ellipse("fill",x,y+3,3,1)
+          flames.groundLight(x,y+3,1)
           g.setBlendMode(blend,alphaMode)
         end
         if t.arc_height then
@@ -1035,7 +1036,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     end
     for _,e in ipairs(w.effects) do
       local age=battleFlow.blastVisualAge(e)
-      if age then
+      if age and not (fx and flames.isImpact(e)) then
         local ex,ey=emitters.offset(e.emission,0)
         add(e.x+ex,e.y+ey,function(x,y)
           if e.furyGlow then kernel.combat_feedback.tintAmount(white,e.furyGlow) end
