@@ -97,6 +97,8 @@ function Impact.hit(s,target,attack,damage,authoredDamage,soft,armored)
   local follow=target.impact and attack.id~=nil and target.impact.cast==attack.id
   local weight=authoredDamage>=16 and 3 or authoredDamage>=9 and 2 or 1
   local duration=Impact.duration(damage,target.maxHP)
+  -- Hold the crest at contact for another 3–6 frames at 60 Hz.
+  if attack.hydroPower and damage>0 then duration=duration+.05+.05*attack.hydroPower end
   if duration>=s.hitLag then
     s.hitLag=duration
     s.hitFeedback={age=0,duration=duration,power=math.min(3,1+math.floor(damage/math.max(1,target.maxHP)*8)),

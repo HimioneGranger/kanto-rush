@@ -61,6 +61,7 @@ local function shaders()
   surge=g.newShader(common..[[
     extern vec2 axis;
     extern float radius, depth, collapse;
+    extern bool breaking;
     vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
       vec2 p=pixel(uv);
       float y=dot(p,vec2(-axis.y,axis.x));
@@ -79,6 +80,7 @@ local function shaders()
       float edge=min(side,min(face,width-face+roll+chop));
       // Runoff stretches into broken, transparent ribbons behind the lip.
       float run=sin(.46*y+.12*d+.6*roll)+.55*sin(.33*y-.22*d-tick);
+      if (breaking && collapse>.2 && run+.55*chop<3.*collapse-2.8) discard;
       if (edge<0.) {
         if (face<0. || side<0.) discard;
         float wake=(d-width+.8*roll)/depth;
@@ -332,7 +334,7 @@ end
 
 -- The outer live rays set the width of one advancing wave. Project their
 -- midpoint onto the ground and recover the center ray's lead over the chord.
-local function pump(add,a,b,elapsed)
+local function pump(add,now,a,b,elapsed)
   local x=(a.x+b.x)*.5
   local y=(a.y+b.y)*.5+(a.groundOffset or 0)
   if elapsed and a==b then
@@ -346,7 +348,10 @@ local function pump(add,a,b,elapsed)
   local lead=a.distance*(1-len*.5)
   local power=a.attack.hydroPower or 0
   local radius=.5*math.abs((b.y-a.y)*dx-(b.x-a.x)*dy)+7+power*2
-  local collapse=math.min(1,(elapsed or 0)*4)
+  -- Use the cast's clock across live and spent rays, so hitlag holds the
+  -- first burst of foam and projectile expiry never restarts the fade.
+  local impact=a.attack.hydroImpactAt
+  local collapse=math.max((elapsed or 0)*4,impact and .16+(now-impact)*4 or 0)
   if collapse>=1 then return end
   local depth=math.min(a.distance*.5+3,8+power*8+radius*.11)*(1-.5*collapse)
   add(x+dx*lead,y+dy*lead,function(px,py)
@@ -354,6 +359,7 @@ local function pump(add,a,b,elapsed)
     local tick=frame(a.age+(elapsed or 0))
     local fade=math.min(1,a.distance/8,1-collapse)
     surge:send("axis",{dx,dy})
+    surge:send("breaking",impact~=nil)
     surge:send("radius",radius); surge:send("depth",depth); surge:send("collapse",collapse)
     local pad=math.ceil(radius*1.25+depth*2+5)
     paint(surge,px,py,-pad,-pad,pad,pad,tick,fade)
@@ -459,15 +465,15 @@ function W.collect(s,add)
   for _,p in ipairs(w.projectiles) do
     if p.water and move(p.key)=="HYDRO_PUMP" then
       if last and (last.attack~=p.attack or math.abs(p.shot-last.shot)>2) then
-        pump(add,first,last)
+        pump(add,w.time,first,last)
         first=nil
       end
       first,last=first or p,p
     end
   end
-  if first then pump(add,first,last) end
+  if first then pump(add,w.time,first,last) end
   for _,f in ipairs(s.vfx.splashes) do
-    if f.name=="HYDRO_PUMP" then pump(add,f.first,f.last,f.age)
+    if f.name=="HYDRO_PUMP" then pump(add,w.time,f.first,f.last,f.age)
     else add(f.x,f.y,function(x,y)drawSplash(f,x,y)end) end
   end
   for _,b in ipairs(w.bursts) do

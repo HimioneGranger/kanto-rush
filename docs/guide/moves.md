@@ -170,7 +170,7 @@ The damage category tells you which stats matter. A Physical attack can be a pro
 | <a name="move-horn-attack"></a>**Horn Attack** | Normal · Physical | 15 | 1 | Make a long horn thrust with strong knockback. |
 | <a name="move-horn-drill"></a>**Horn Drill** | Normal · Physical | 34 | 5.5 | Commit to a powerful thrust that bypasses temporary physical defenses. |
 | <a name="move-hydro-cannon"></a>**Hydro Cannon** | Water · Special | 40 | 8.25 | Charge briefly, then fire a powerful water cannon that sends foes flying. |
-| <a name="move-hydro-pump"></a>**Hydro Pump** | Water · Special | 20/s while charging | 4.8 | Hold to store a water charge. Tap to fire it. A full charge releases a devastating blast. |
+| <a name="move-hydro-pump"></a>**Hydro Pump** | Water · Special | 20/s while charging | 4.8 | Hold to store a charge. Tap to send out a widening wave that pushes foes back and breaks up on contact. |
 | <a name="move-hyper-beam"></a>**Hyper Beam** | Normal · Special | 40 | 8.25 | Fire a devastating straight beam, then endure a long recovery. |
 | <a name="move-hyper-fang"></a>**Hyper Fang** | Normal · Physical | 23 | 1.7 | Bite down hard and briefly root a foe that is retreating from you. |
 | <a name="move-hyper-voice"></a>**Hyper Voice** | Normal · Special | 28 | 4.5 | Project a widening shout that catches foes across your front. |

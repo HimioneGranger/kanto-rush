@@ -69,6 +69,24 @@ return function(K,Stamina,Channel)
     return true
    end
   end
+  -- A single contact breaks the whole wave. Give adjacent rays a brief
+  -- follow-through, then land them together even with effects disabled.
+  local ended=w.onProjectileEnded
+  w.onProjectileEnded=function(owner,p,r,reason,victim,connected,obstacle)
+   if connected and p.water and not p.attack.hydroImpactAt then
+    p.attack.hydroImpactAt=w.time
+   end
+   if ended then ended(owner,p,r,reason,victim,connected,obstacle) end
+  end
+  local step=w.stepProjectile
+  w.stepProjectile=function(p,r,dt)
+   local impact=p.water and p.attack.hydroImpactAt
+   if impact and w.time-impact>=.08 then
+    S.endProjectile(w,p,r,'expiry')
+    return true,true
+   end
+   if step then return step(p,r,dt) end
+  end
   w.beforeHit=function(a,b,r,c,shot)
    if B.config(r).revision=='hydro' and c.hydroHits and c.hydroHits[b] then return false end
   end
@@ -93,7 +111,8 @@ return function(K,Stamina,Channel)
   end
   w.hitPush=function(a,b,r,c,shot)
    local t=B.config(r)
-   if t.revision=='hydro' then return 5+35*(c.hydroPower or 0) end
+   -- After the shared field push adjustment this is 5–31.25 pixels.
+   if t.revision=='hydro' then return 2+17.5*(c.hydroPower or 0) end
    if t.revision=='comet' then return (shot==3 and 8) or ((c.pulse or 0)==1 and 20 or 0) end
   end
   w.customMelee=function(a,c,r)
