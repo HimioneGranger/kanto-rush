@@ -89,14 +89,14 @@ local function shaders()
       if (t<.12) discard;
       // Keep the red contour solid. Only the last cooling pixels fade.
       float opacity = t<.17 ? .42 : t<.22 ? .76 : 1.;
-      vec3 rim = vec3(.95,.04,.09), red = vec3(1.,.12,.04), orange = vec3(1.,.39,.02);
-      vec3 gold = vec3(1.,.64,.02), core = vec3(1.,.90,.08), hot = vec3(1.,1.,.59);
+      vec3 rim = vec3(.96,.12,.14), red = vec3(1.,.19,.10), orange = vec3(1.,.44,.08);
+      vec3 gold = vec3(1.,.67,.08), core = vec3(1.,.91,.14), hot = vec3(1.,1.,.59);
       if (palette == 1.) {
         rim=vec3(.54,.32,.88); red=vec3(.56,.38,.90); orange=vec3(.57,.43,.89);
         gold=vec3(.62,.68,.98); core=vec3(.78,.89,1.); hot=vec3(.94,.98,1.);
       } else if (palette == 2.) {
-        red=vec3(1.,.22,.03); orange=vec3(1.,.51,.02); gold=vec3(1.,.76,.04);
-        core=vec3(1.,.94,.25);
+        red=vec3(1.,.28,.09); orange=vec3(1.,.55,.08); gold=vec3(1.,.78,.10);
+        core=vec3(1.,.94,.29);
       }
       vec3 ink = t<.30 ? rim : t<.40 ? red : t<.53 ? orange : t<.65 ? gold : t<.87 ? core : hot;
       // The held frame is composited as a premultiplied canvas.
