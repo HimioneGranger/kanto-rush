@@ -22,6 +22,11 @@
 </p>
 
 <p align="center">
+  Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC (<a href="https://github.com/bryanthaboi/gen1recomp">https://github.com/bryanthaboi/gen1recomp</a>)<br>
+  Thank you to the Gen1Recomp team for making this independent mod possible.
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/oaks-lab.png">
     <img src="docs/images/oaks-lab.gif" width="49%" alt="Charmander dodges Squirtle’s Tackle and counters with Scratch in Oak’s lab.">
@@ -41,7 +46,7 @@ You’ll need a **Windows, Mac or Linux computer**, internet for setup and your 
 
 1. **[Download Kanto Rush](https://github.com/imp-tea/kanto-rush/archive/refs/heads/main.zip)** and unzip it. On Windows, right-click the ZIP and choose **Extract All**. Open the folder that contains **ROMs** and the three **Setup** files.
 2. **Copy both games into the [ROMs](ROMs/README.md) folder.** Unzip each game first. You should have two files ending in `.gba`. You don’t need to rename them.
-3. **Run Setup once.** Follow any installation prompts. Setup takes a few minutes and tests the first battle for you.
+3. **Run Setup once.** Follow any installation prompts. Setup downloads the Gen1Recomp engine, applies the mod and tests the first battle for you. This takes a few minutes.
    - **Windows** — Double-click `Setup-Windows.cmd`.
    - **Mac** — Double-click `Setup-macOS.command`.
    - **Linux** — Open a terminal in the game folder and run `bash Setup-Linux.sh`.
@@ -132,8 +137,12 @@ OpenAI and Anthropic models were used in the creation of this mod. **AI-coded co
 
 Don’t code? You can still help by reporting bugs, suggesting features and sharing feedback through [GitHub Issues](https://github.com/imp-tea/kanto-rush/issues).
 
----
+## License and modifications
 
-Based on the [Pokemon Gen 1 Recompilation Project](https://github.com/bryanthaboi/gen1recomp) by BOIS CLUB GAMES, LLC.
+Kanto Rush is released under the [GNU General Public License, version 3](LICENSE.MD), including Gen1Recomp’s [additional terms under Section 7](LICENSE.MD#additional-terms-gplv3-section-7).
+
+**Modification notice — December 13, 2026.** Kanto Rush contributors modified the [Gen1Recomp engine](https://github.com/bryanthaboi/gen1recomp) to support real-time battles, player-controlled flight and the Combat Lab. Kanto Rush uses its own launcher. You can review the [engine patches](runtime/engine/) and [how Setup applies them](docs/development.md#engine-patches).
+
+---
 
 [Developer guide](docs/development.md) · [Agent instructions](AGENTS.md)
