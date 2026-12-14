@@ -1,6 +1,7 @@
 return function(s,kernel,has,moveType)
   local w,B,S=s.world,kernel.behaviors,kernel.sim
   local frostReady,minds={},{}
+  if s.track then s.track(frostReady,minds) end
 
   w.passiveCooldown("frostbite",frostReady)
   local function active(a)

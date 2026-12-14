@@ -25,7 +25,7 @@ return function(K,Channel)
    return damage(a,b,r,c,shot,count,contact)
   end
   local function held(a,c)
-   if a.id==1 then return Channel.held(s,a,c.key) end
+   if a.id==1 or a.unionHeld then return Channel.held(s,a,c.key) end
    -- AI commits for a brief defensive window, then returns to choosing moves.
    return c.age<c.release+.8
   end
@@ -79,6 +79,7 @@ return function(K,Channel)
    if c and c.megaCharge and not c.released then
     local r=w.library.moves[c.key];local t=B.config(r)
     local pressing=a.id==1 and Channel.held(s,a,c.key) or a.id~=1 and c.megaCharge<1
+    if a.unionHeld then pressing=Channel.held(s,a,c.key) end
     if a.id~=1 and (a.tacticalControlled or c.tacticalContact) then pressing=a.tacticalControlled and a.aiContactHeld==true end
     if not pressing then c.megaReleaseRequested=true end
     if c.age>=(c.qStartupDelay or 0) then

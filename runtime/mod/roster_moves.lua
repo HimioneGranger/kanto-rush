@@ -56,6 +56,7 @@ return function(K, stats)
     local w=s.world
     w.rosterSpikes={}
     local wishes={}
+    if s.track then s.track(wishes) end
     w.wishRemaining=function(a)return math.max(0,(wishes[a.id] or 0)-w.time)end
     w.sleepTalkOptions=function(a,ownOnly)return dreamMoves(w,a,ownOnly)end
     local function reason(a,key,ownOnly)

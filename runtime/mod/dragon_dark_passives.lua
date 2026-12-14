@@ -3,6 +3,7 @@ local Types = require("src.core.game3.battle.types")
 return function(s, kernel, has, moveType, combinationPercent)
   local w, sim = s.world, kernel.sim
   local wards, powers, siphonReady = {}, {}, {}
+  if s.track then s.track(wards,powers,siphonReady) end
 
   w.passiveCooldown("siphon",siphonReady)
   local function current(states, actor, passive)

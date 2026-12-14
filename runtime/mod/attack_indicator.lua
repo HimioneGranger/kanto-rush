@@ -12,7 +12,7 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
    and t.electric_kind~='bolt' and t.revision~='drain' and (t.range or 0)>0
  end
  function I.visible(s)
-  local a=s.world.actors[1]
+  local a=s.world.actors[s.unionSeat or 1]
   return a.hp>0 and not a.withdrawn and not s.world.winner and not s.cut and not s.transfer
    and not s.page and not s.ball and not s.outcome and not s.introPrompt and (s.intro or 0)<=0
  end
@@ -113,7 +113,7 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
   local w=s.world;w.attackIndicators={}
   local release=w.releaseRevision
   w.releaseRevision=function(a,c,r)
-   if a.id==1 and I.eligible(S.config(r)) then
+   if a.id==(s.unionSeat or 1) and I.eligible(S.config(r)) then
     local e=entry(w,a,c)
     -- Instant circles/strikes must remain at their actual release position,
     -- even if the target or caster moves during the brief contact flash.
@@ -125,7 +125,7 @@ return function(K,Vines,Terrain,Zones,Finishers,GroundZones)
   w.afterStep=function(dt)if after then after(dt)end;I.step(s)end
  end
  function I.step(s)
-  local w=s.world;local a=w.actors[1];local c=a.attack
+  local w=s.world;local a=w.actors[s.unionSeat or 1];local c=a.attack
   for _,f in ipairs(w.finishers or {})do if f.owner==a then entry(w,a,f.cast)end end
   if c and I.eligible(S.config(w.library.moves[c.key])) then entry(w,a,c) end
   for index=#w.attackIndicators,1,-1 do

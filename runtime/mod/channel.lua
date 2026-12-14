@@ -4,7 +4,7 @@ return function(kernel,Stamina)
  local C={}
  function C.held(s,a,key)
   for slot,move in pairs(a.moves) do
-   if move==key and s.held[buttons[slot]] then return true end
+   if move==key and (a.unionHeld or s.held)[buttons[slot]] then return true end
   end
   return false
  end
@@ -30,7 +30,7 @@ return function(kernel,Stamina)
   local scale=s.world.upkeepScale and s.world.upkeepScale(a,cast,recipe) or cast.costScale or 1
   local held=a.id~=1 and cast.age<cast.release+1.2 and a.stamina>=tune.pulse_cost*scale+(a.aiReserve or 0)
   if a.id~=1 and a.tacticalControlled then held=a.aiChannelHeld==true end
-  if a.id==1 then held=C.held(s,a,cast.key) end
+  if a.id==1 or a.unionHeld then held=C.held(s,a,cast.key) end
   local function stop()
    cast.channelStopped=true
    cast.channelStoppedAt=cast.age

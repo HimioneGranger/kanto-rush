@@ -20,6 +20,7 @@ return function(lib,nativeMove)
   local function identity(mon)
     return table.concat({mon.otId or 0,mon.otSecretId or 0,mon.personality},":")
   end
+  L.identity=identity
   local function canonical(key)return type(key)=='string' and key:match('(MOVE_.+)$')end
   local function ancestor(from,to)
     while to do

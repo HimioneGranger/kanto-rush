@@ -3,6 +3,7 @@ local fire = require("src.core.game3.battle.types").ID.FIRE
 return function(s, kernel, has)
   local w, B = s.world, kernel.behaviors
   local smokeReady, cinderReady, windReady, windUntil = {}, {}, {}, {}
+  if s.track then s.track(smokeReady,cinderReady,windReady,windUntil) end
   w.cinderTrails = {}
   w.passiveCooldown("smolder",smokeReady)
   w.passiveCooldown("cinder_step",cinderReady)

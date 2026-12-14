@@ -54,7 +54,7 @@ local function distort(viewWidth, viewHeight, upright, status)
 end
 
 return function(s, options)
-  local player = s.world.actors[1]
+  local player = s.world.actors[s.unionSeat or 1]
   if player.hp <= 0 or s.transfer or s.cut or s.captureTransition or s.rewardUI or s.evolving or s.world.winner then return options end
   local status = player.statuses.confuse
   if not status then

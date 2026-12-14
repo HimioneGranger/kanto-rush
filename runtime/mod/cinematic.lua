@@ -176,7 +176,7 @@ end
 -- Follow in stage coordinates, independent of viewport size and render rate.
 -- Only the desired focus is tethered. A dodge or teleport can outrun the camera.
 function C.follow(s,dt)
-  local a=s.world.actors[1]
+  local a=s.preview or s.world.actors[s.unionSeat or 1]
   local tx,ty=a.x,a.y
   local foe=s.world.actors[a.lockTarget]
   local escaping=s.safari and s.safari.pilot and s.safari.pilot.phase=="fleeing"

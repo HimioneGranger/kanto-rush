@@ -114,6 +114,7 @@ return function(K,Channel,Terrain)
    if c and c.sMagnitude and not c.released then
     local nextAge=c.age+dt;local age=math.max(0,nextAge-c.sChargeDelay)
     local held=a.id~=1 and age<c.sAIHold or a.id==1 and Channel.held(s,a,c.key)
+    if a.unionHeld then held=Channel.held(s,a,c.key) end
     if a.id~=1 and (a.tacticalControlled or c.tacticalArea)then held=a.tacticalControlled and a.aiAreaHeld==true end
     if not c.sMagnitudeRequested then
      c.sChargeFraction=age>=.80-1e-8 and 1 or math.min(1,age/.80)
@@ -132,7 +133,7 @@ return function(K,Channel,Terrain)
     local pulse=math.floor((c.age+dt-c.release)/.28+1e-8)
     if pulse>c.sPetalPulse and pulse<3 then
      c.sPetalPulse=pulse;local dx,dy
-     if a.id~=1 then
+     if a.id~=1 and not s.unionSeat then
       local aim=a.aiAim;local x=input.aimx or aim and aim.x;local y=input.aimy or aim and aim.y
       if x and y then dx,dy=x-a.x-a.emitterX,y-a.y-a.emitterY end
      elseif (w.humanManualAim and w.humanManualAim(a))or not a.lockTarget then

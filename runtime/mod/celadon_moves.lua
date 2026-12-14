@@ -33,7 +33,7 @@ return function(K,loadout,damaging)
     end
     local function target(a)
       local b
-      if a.id==1 then b=S.lockedTarget(w,a) else b=S.target(w,a) end
+      if a.id==1 or s.unionSeat then b=S.lockedTarget(w,a) else b=S.target(w,a) end
       if b and S.hostile(a,b) and not b.withdrawn and B.trackable(b) then return b end
     end
     local function shared(a,b)

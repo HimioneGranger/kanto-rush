@@ -282,7 +282,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       local closure=math.min(1,s.age/.45)*(1-cinematic.returnProgress(s.cut))*(1-(s.blackout or 0))
       drawArenaGate(add,s.ground.arenaGate,closure)
     end
-    local player=w.actors[1]
+    local player=s.preview or w.actors[s.unionSeat or 1]
     local fx=s.vfx and s.vfx.enabled and s.vfx
     if fx then
       -- Ground scars sit under every other combat floor layer.
@@ -397,7 +397,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if attackIndicator.visible(s) then
       local originX,originY=player.x,player.y
       for _,entry in ipairs(w.attackIndicators or {}) do
-        if entry.owner==player then
+        if entry.owner==w.actors[s.unionSeat or 1] then
           local marker=add(originX,originY,function(x,y)
             local ramp=fx and electricMoves.ramp(entry.cast.key)
             attackIndicator.draw(w,entry,x-originX,y-originY,ramp and ramp[2])
@@ -514,6 +514,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       add(f.x,f.y-8,function(x,y)drawClip(lib.effects[tostring(f.effect)],f.facing,mistAge(f),x,y,false,1,0)end,-w.h)
     end
     for _,actor in ipairs(w.actors) do
+      local actor=actor.id==s.unionSeat and player or actor
       local drawX,drawY,leap,buried,fishingWet=cinematic.fishingPose(s,actor)
       add(drawX,drawY,function(x,y)
         if actor==(ball and ball.actor or w.actors[2])and ballVisible and throwAge>=.36 and not ball.broken then return end
@@ -714,7 +715,14 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
             end
           end
         end
-        if not fishingWet and not s.cut and not s.transfer and w.actors[1].lockTarget==actor.id then
+        if actor.id==s.unionSeat then
+          local top=y-lib.bodies[tostring(actor.species)].idle_height-6
+          g.setColor(.24,.15,.08,1)
+          g.polygon("fill",x-5,top-4,x+5,top-4,x,top+2)
+          g.setColor(1,.86,.24,1)
+          g.polygon("fill",x-3,top-3,x+3,top-3,x,top+1)
+        end
+        if not fishingWet and not s.cut and not s.transfer and player.lockTarget==actor.id then
           g.setColor(1,.88,.42,.95)
           g.line(x-9,y-4,x-9,y,x-6,y)
           g.line(x+9,y-4,x+9,y,x+6,y)

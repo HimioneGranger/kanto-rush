@@ -10,7 +10,7 @@ function Find-Python {
         if (!$cmd) { continue }
         $options = @()
         if ($candidate -eq 'py') { $options = @('-3') }
-        & $cmd.Source @options -c "import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))"
+        & $cmd.Source @options -c "import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 11))"
         if ($LASTEXITCODE -eq 0) {
             return @{ Exe = $cmd.Source; Options = $options }
         }
@@ -43,7 +43,7 @@ try {
     if (!$python) {
         Install-Dependency 'Python.Python.3.14'
         $python = Find-Python
-        if (!$python) { throw 'Python 3.10+ with venv is required. Open a new terminal and rerun Setup.' }
+        if (!$python) { throw 'Python 3.11+ with venv is required. Open a new terminal and rerun Setup.' }
     }
     $exe = $python.Exe
     $options = $python.Options

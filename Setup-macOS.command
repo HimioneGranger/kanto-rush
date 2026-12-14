@@ -23,7 +23,7 @@ if ! has_git; then
 fi
 
 has_python() {
-    "$1" -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1
+    "$1" -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1
 }
 for python in python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
     if has_python "$python"; then

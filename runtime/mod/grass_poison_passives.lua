@@ -4,6 +4,7 @@ return function(s, kernel, has)
   local w, B, S = s.world, kernel.behaviors, kernel.sim
   -- Keep cooldowns and the spent revival with the individual through party switches.
   local histories = {}
+  if s.track then s.track(histories) end
   w.passiveCooldown("clinging_growth",histories,"clingReady")
   w.passiveCooldown("venomous",histories,"venomReady")
   w.passiveCooldown("sludge_skin",histories,"sludgeReady")

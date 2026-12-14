@@ -397,7 +397,7 @@ local function bind(s,actor,mon)
   local dex=Pokemon.national(mon.species)
   Sim.setSpecies(s.world,actor,dex)
   actor.unownForm=dex==201 and unownKey(mon.personality) or nil
-  actor.moves=actor.id~=1 and enemyMoves(s,mon) or s.dojoRosterMoves and s.dojoRosterMoves[mon]
+  actor.moves=s.unionSeat and mon.unionMoves or actor.id~=1 and enemyMoves(s,mon) or s.dojoRosterMoves and s.dojoRosterMoves[mon]
     or Loadout.equipped(s.game.session,mon)
   actor.stamina=100
   Misty.Log.event("combat.bind",{actor=actor.id,species=dex,level=mon.level})
@@ -897,6 +897,12 @@ function Misty.attachAIItems(s,enc)
   })
 end
 
+function Misty.baseActionCost(key)
+  if key=="dodge" then return Stamina.dodgeCost end
+  local tune=Sim.config(library.moves[key])
+  if tune.revision=="hydro" or tune.revision=="solar" then return 0,tune end
+  return tune.channel and tune.pulse_cost or Loadout.cost(key),tune
+end
 function Misty.attachMoves(s)
   Misty.Log.attach(s)
   local w=s.world
@@ -909,6 +915,10 @@ function Misty.attachMoves(s)
   Vines.attach(w)
   Electric.attach(w)
   w.beamAim=function(owner,beam,target)
+    if s.unionSeat and (owner.manualAim or not owner.lockTarget) then
+      local side=s.sides[owner.id]
+      return side.ax,side.ay
+    end
     if owner.id~=1 and owner.manualAim then
       if owner.aiAim then return owner.aiAim.x-beam.x,owner.aiAim.y-beam.y end
       return nil
@@ -929,14 +939,20 @@ function Misty.attachMoves(s)
   ComplexMoves.attach(s,ground)
   Misty.Stats.attach(s)
   Misty.Status.attach(s) -- R mistyStats must already be attached before Q Flatter runs.
-  Misty.Lifecycle.attach(s,{nextMember=nextMember,chooseReplacement=chooseReplacement,
-    sendOut=sendOut,switchPokemon=switchPokemon,activate=activate,finish=finish})
+  if s.unionSeat then
+    Misty.Flow.attach(s,{identity=function(a)return a.battler.mon end,
+      healthy=function(mon)return mon.hp>0 end,reserve=s.unionReserve})
+  else
+    Misty.Lifecycle.attach(s,{nextMember=nextMember,chooseReplacement=chooseReplacement,
+      sendOut=sendOut,switchPokemon=switchPokemon,activate=activate,finish=finish})
+  end
   Misty.Momentum.attach(s) -- after R/Q/T prerequisites and before indicators
   Misty.Erika.attach(s)
   Misty.Celadon.attach(s)
   Misty.Scope.attach(s)
   Misty.Vermilion.attach(s)
   Misty.Finale.attach(s,function(state,actor,arrived)
+    if state.unionPass then return state.unionPass(actor,arrived) end
     if actor.id==1 then return switchPokemon(state,state.selectedSlot,arrived) end
     return switchEnemy(state,state.tFlow.adapters.reserve(actor),arrived)
   end)
@@ -969,8 +985,7 @@ function Misty.attachMoves(s)
     if recipe.move_type=="ELECTRIC" and not armored then target.hurt=target.hurt+.15 end
   end
   w.payAction=function(actor,key)
-    local tune=key~="dodge" and Sim.config(library.moves[key])
-    local cost=key=="dodge" and Stamina.dodgeCost or (tune.revision=="hydro" or tune.revision=="solar") and 0 or tune.channel and tune.pulse_cost or Loadout.cost(key)
+    local cost,tune=Misty.baseActionCost(key)
     if actor.stamina<w.actionCost(actor,key,cost) then
       if actor.id==1 and Impact.tooTired(s,actor) then
         Misty.Log.event("combat.notice",{text="Too tired!"})
@@ -988,6 +1003,45 @@ function Misty.attachMoves(s)
   tacticalAI.attach(w)
   Misty.attachFeed(s)
 end
+do
+  local battle=module("union_battle.lua")({
+    library=library,kernel=kernel,clock=BattleClock,flow=Misty.Flow,stamina=Stamina,bind=bind,
+    items=Items,cost=Misty.baseActionCost,
+    initialize=function(s)
+      RockTerrain.bind(s.world,Sim)
+      s.hud=HudVisibility.new(s,mod)
+      Misty.attachMoves(s)
+      if not s.shadow then s.audio=CombatAudio.new(s) end
+    end,
+    leave=function(s,a)
+      local w=s.world
+      Misty.Roster.leave(w,a)
+      Misty.Stats.leave(a)
+      Misty.Flow.leave(s,a)
+      Misty.Ground.leave(w,a)
+      ComplexMoves.leave(a)
+      Misty.Status.leave(w,a)
+      Misty.Shots.leave(w,a)
+      Misty.Celadon.leave(a)
+      Misty.Erika.leave(a)
+      SetupMoves.clearBind(w,a)
+    end,
+    afterStep=function(s,dt)
+      for _,a in ipairs(s.world.actors) do Conditions.sync(a) end
+      if s.hitLag>0 then Impact.consume(s,dt) end
+      RockTerrain.step(s.world,Sim)
+      Misty.Vfx.update(s,dt)
+      Impact.updateNumbers(s,dt)
+      if s.audio then s.audio:sync() end
+    end,
+  })
+  local check=module("union_validation.lua")(library)
+  local match=module("union_match.lua")(module("union_team.lua")(check,Loadout),
+    module("union_controls.lua"),battle,module("union_rollback.lua"),module("union_battle_view.lua")(view,Cinematic,CombatMeters,PortraitHUD,FinisherMoves.memory,CombatControls))
+  module("union_private.lua")(mod,module("union_motion.lua"),
+    module("union_trade.lua")(module("union_offer.lua")(library,Loadout,check),module("union_trade_view.lua"),match))
+end
+
 local function openEncounter(nextHook,game,enc)
   if active then return nextHook() end
   local tid=enc.trainerId

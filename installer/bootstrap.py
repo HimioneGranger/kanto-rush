@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import play
@@ -18,13 +19,25 @@ ROOT = Path(__file__).resolve().parents[1]
 def prepare_python():
     env = ROOT / ".venv"
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-    probe = "import sys, pip; sys.exit(sys.version_info < (3, 10) or sys.prefix == sys.base_prefix)"
+    probe = "import sys, pip; sys.exit(sys.version_info < (3, 11) or sys.prefix == sys.base_prefix)"
     if (
         not python.is_file()
         or subprocess.run([python, "-c", probe], check=False).returncode
     ):
         print("Preparing Python in .venv…", flush=True)
+        # venv leaves existing python symlinks in place on Unix. Preserve
+        # incompatible environments outside the new interpreter's path.
+        if (env / "pyvenv.cfg").is_file():
+            previous = Path(tempfile.mkdtemp(prefix="previous-venv-", dir=ROOT / "build"))
+            env.rename(previous / ".venv")
+            print(f"Previous Python environment saved in {previous}", flush=True)
         subprocess.run([sys.executable, "-m", "venv", env], check=True)
+    # Update the checkout's installer before resolving any game packages.
+    probe = ("import pip, sys; "
+             "sys.exit(tuple(map(int, pip.__version__.split('.')[:3])) < (26, 3, 1))")
+    if subprocess.run([python, "-c", probe]).returncode:
+        subprocess.run([python, "-m", "pip", "install", "--disable-pip-version-check",
+                        "--only-binary=:all:", "pip==26.3.1"], check=True)
     requirements = ROOT / "requirements.txt"
     pillow = requirements.read_text(encoding="utf-8").strip().removeprefix("Pillow==")
     probe = "import PIL, sys; from PIL import Image; sys.exit(PIL.__version__ != sys.argv[1])"
@@ -44,6 +57,15 @@ def prepare_python():
             ],
             check=True,
         )
+    online = ROOT / "installer" / "online-requirements.txt"
+    probe = ("import sys, importlib.metadata as m; "
+             "sys.exit(any(m.version(k) != v for k, v in "
+             "(line.split('==') for line in sys.argv[1:])))")
+    if subprocess.run([python, "-c", probe, *online.read_text().splitlines()],
+                      stderr=subprocess.DEVNULL).returncode:
+        if subprocess.run([python, "-m", "pip", "install", "--disable-pip-version-check",
+                           "--only-binary=:all:", "-r", online]).returncode:
+            print("Union Room dependencies unavailable. Rerun Setup online to enable private rooms.")
     return python
 
 

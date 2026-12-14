@@ -1,6 +1,7 @@
 return function(s,kernel,has)
   local w,S,B=s.world,kernel.sim,kernel.behaviors
   local guardReady, dustReady={},{}
+  if s.track then s.track(guardReady,dustReady) end
   w.sandWakes={}
   w.passiveCooldown("sand_wake",dustReady)
   w.passiveChecks.compacted=function(a)

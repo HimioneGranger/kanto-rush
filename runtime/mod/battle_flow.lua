@@ -159,7 +159,7 @@ return function(K)
    elseif rev=='flow_help'then c.tReserve=adapters.reserve(a)end
    if t.kind=='projectile'then
     local b=S.target(w,a)
-    local aimAssisted=a.id~=1 or a.lockTarget==b.id
+    local aimAssisted=a.id~=1 and not s.unionSeat or a.lockTarget==b.id
     if aimAssisted and b.statuses.t_follow and visible(w,a,b,96)then c.tFollowCandidate=b end
     if c.tFollowCandidate and c.release<=.30 then commit(s,a,c,r)end
    end

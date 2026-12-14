@@ -1,6 +1,6 @@
 # Kanto Rush player guide
 
-Kanto Rush turns FireRed’s battles into real-time fights on the map where you met your opponent. You move one Pokémon, aim its attacks and manage its stamina while your trainer stays on the field. This guide covers the **0.33.0 story demo**, from Oak’s lab to the Sevii Islands.
+Kanto Rush turns FireRed’s battles into real-time fights on the map where you met your opponent. You move one Pokémon, aim its attacks and manage its stamina while your trainer stays on the field. This guide covers the **0.34.0 story demo**, from Oak’s lab to the Sevii Islands.
 
 **First visit?** [Install the game](../../README.MD#set-up-and-play), then follow [your first field battles](battle.md) from choosing a starter to making a catch on Route 1. Keep the [controller and keyboard reference](controls.md) handy. The boss, encounter and quest pages reveal late-game teams, rewards and locations.
 
@@ -22,6 +22,7 @@ Kanto Rush turns FireRed’s battles into real-time fights on the map where you 
 
 | I want to… | Open |
 |---|---|
+| Meet, battle or trade with a friend | [Private Union Room](controls.md#private-union-room) · [Battling a friend](controls.md#battling-a-friend) · [Trading Pokémon](controls.md#trading-pokémon) |
 | Prepare for a Gym, rival, League battle or rematch | [Gym leaders, rivals and bosses](bosses.md) |
 | Find a changed room, route, doorway or trainer position | [Edited map atlas · 47 layouts](maps.md) |
 | Catch another starter, find a new wild species or track a roaming beast | [Wild encounter atlas](encounters.md) |

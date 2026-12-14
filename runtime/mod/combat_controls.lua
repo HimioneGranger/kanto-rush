@@ -78,7 +78,7 @@ return function(K,Loadout,Items,Style)
   -- would run into either box. All three lines share the same baseline.
   local boxes=s.selectorHud and s.selectorHud.boxes
   if boxes then
-   local space=2*math.min(width/2-boxes[1].x-boxes[1].w,boxes[2].x-width/2)-4
+   local space=s.unionSeat and 0 or 2*math.min(width/2-boxes[1].x-boxes[1].w,boxes[2].x-width/2)-4
    for _,line in ipairs(lines)do
     if Font.measure(line.text,{small=true})>space then y=height-C.footer-15;break end
    end
@@ -180,11 +180,14 @@ return function(K,Loadout,Items,Style)
   local y=height-C.footer
   local mon=s.team[s.selectedSlot]or s.mon
   local name=mon and s.world.library.bodies[tostring(Pokemon.national(mon.species))].name or '--'
-  local item=Items.label(s)
-  local maxWidth=math.floor((width-14)/2)
+  local item=s.kitLabel or s.unionSeat and (s.keyboard and 'Hold R to concede' or 'Hold Back to concede') or Items.label(s)
+  -- Keep connection details between the selectors, clear of the HP plate.
+  local center=s.unionSeat and math.min(98,math.floor(width*.30))
+  local maxWidth=math.floor((width-(center and center+16 or 14))/2)
   local pw=math.min(maxWidth,math.max(96,Font.measure(name,{small=true})+40))
   local iw=math.min(maxWidth,math.max(100,Font.measure(item,{small=true})+36))
   local boxes={{x=4,y=y,w=pw,h=30},{x=width-iw-4,y=y,w=iw,h=30}}
+  if center then boxes[3]={x=math.floor((width-center)/2),y=y,w=center,h=30} end
   s.selectorHud={partyIcon=false,itemIcon=false,boxes=boxes}
   if outOfRange then
    unavailableShader=unavailableShader or g.newShader([[
@@ -208,9 +211,23 @@ return function(K,Loadout,Items,Style)
   local px,ix=boxes[1].x+34,boxes[2].x+30
   text(s.keyboard and '[ / ]  Tab' or '{DPAD_LEFTRIGHT}  Y',px,y+1,pw-40)
   text(name,px,y+13,pw-40)
-  if s.item then s.selectorHud.itemIcon=BagChrome.drawItemIcon(s.item,boxes[2].x+5,y+4)end
-  text(s.keyboard and 'Z / C  X' or '{DPAD_UPDOWN}  X',ix,y+1,iw-36)
-  text(item,ix,y+13,iw-36)
+  if center then
+   local label=s.unionOpponent..' / '..s.route
+   if Font.measure(label,{small=true})>center-10 then label=s.route end
+   for i,line in ipairs({label,s.quality}) do
+    local offset=math.max(5,math.floor((center-Font.measure(line,{small=true}))/2))
+    text(line,boxes[3].x+offset,y+1+(i-1)*12,center-10)
+   end
+  end
+  if s.unionSeat and not s.kitLabel then
+   ix=boxes[2].x+6
+   text('Trainer items off',ix,y+1,iw-12)
+   text(item,ix,y+13,iw-12)
+  else
+   if s.item then s.selectorHud.itemIcon=BagChrome.drawItemIcon(s.item,boxes[2].x+5,y+4)end
+   text(s.keyboard and 'Z / C  X' or '{DPAD_UPDOWN}  X',ix,y+1,iw-36)
+   text(item,ix,y+13,iw-36)
+  end
   for _,bar in ipairs({{x=px,w=pw-40,left=s.swapRemaining or 0,total=3},
    {x=ix,w=iw-36,left=math.max(0,(s.itemReady or 0)-s.world.time),total=Items.cooldown}})do
    if bar.left>0 then g.setColor(Style.gold);g.rectangle('fill',bar.x,y+27,math.floor(bar.w*math.min(1,bar.left/bar.total)),1)end

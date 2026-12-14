@@ -141,7 +141,7 @@ return function(K)
    local c=a.attack
    if c and not c.released and B.config(w.library.moves[c.key]).revision=='p_hyper' and c.age<c.release-.25 then
     local x,y
-    if a.id~=1 then
+    if a.id~=1 and not s.unionSeat then
      if input.aimx then x,y=input.aimx-a.x-a.emitterX,input.aimy-a.y-a.emitterY
      elseif a.aiAim then x,y=a.aiAim.x-a.x-a.emitterX,a.aiAim.y-a.y-a.emitterY end
     elseif a.manualAim or not a.lockTarget then

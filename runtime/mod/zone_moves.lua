@@ -11,7 +11,7 @@ return function(K)
    local dx,dy=target.x+target.hurtX-x,target.y+target.hurtY-y
    reach=math.min(reach,math.sqrt(dx*dx+dy*dy))
   end
-  if t.revision=='sand_tomb' and c.groundX and (a.id~=1 or target and not a.manualAim) then
+  if t.revision=='sand_tomb' and c.groundX and (a.id~=1 and not a.unionHeld or target and not a.manualAim) then
    local dx,dy=c.groundX-a.x,c.groundY-a.y
    reach=math.min(t.range,math.sqrt(dx*dx+dy*dy))
   end

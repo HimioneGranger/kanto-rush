@@ -160,6 +160,7 @@ function P.attach(s, kernel, fireFlying, grassPoison, groundRock, icePsychic, bu
   -- The portrait reads the same cooldowns as combat. Drawing a cue never
   -- rolls a chance, spends a charge, or advances a timer.
   local flashes = {}
+  if s.track then s.track(chains,healing,uses,shockReady,flashes) end
   w.passiveChecks = {}
   w.passiveUsed = function(a)
     local flash=flashes[a.battler.mon] or {}

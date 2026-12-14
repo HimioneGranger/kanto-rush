@@ -10,7 +10,7 @@ if (( ${#roms[@]} == 0 )); then
 fi
 
 has_python() {
-    python3 -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1
+    python3 -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1
 }
 packages=()
 manager=
@@ -46,5 +46,5 @@ if (( ${#packages[@]} )); then
         pacman) "${elevate[@]}" pacman -S --needed --noconfirm "${packages[@]}" ;;
     esac
 fi
-has_python || { echo "Python 3.10+ with the venv and ensurepip modules is required. Check your distribution's Python packages and rerun Setup." >&2; exit 1; }
+has_python || { echo "Python 3.11+ with the venv and ensurepip modules is required. Check your distribution's Python packages and rerun Setup." >&2; exit 1; }
 exec python3 -m installer.bootstrap "$@"

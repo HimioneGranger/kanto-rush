@@ -2,7 +2,7 @@
 local A={}
 local function round(n) return math.floor(n+.5) end
 function A.visible(s,a)
- return a.id==1 and a.hp>0 and not a.withdrawn and (not a.lockTarget or a.manualAim or a.statuses.confuse)
+ return a.id==(s.unionSeat or 1) and a.hp>0 and not a.withdrawn and (not a.lockTarget or a.manualAim or a.statuses.confuse)
   and not s.cut and not s.transfer and not s.page and not s.ball and not s.outcome
   and not s.introPrompt and (s.intro or 0)<=0 and not s.world.winner
 end
@@ -43,7 +43,8 @@ function A.geometry(radius,dx,dy)
 end
 local cached
 function A.heading(s,a,sim)
- if not a.statuses.confuse then return s.ax,s.ay end
+ local dir=a.previewAim or s.unionSeat and s.sides[s.unionSeat] or s
+ if not a.statuses.confuse then return dir.ax,dir.ay end
  local cast=a.attack
  if cast then
   local kind=sim.config(s.world.library.moves[cast.key]).kind
@@ -54,7 +55,7 @@ function A.heading(s,a,sim)
   local aim=b.substitute or b
   return sim.aimDirection(a,aim.x+aim.hurtX-a.x-a.emitterX,aim.y+aim.hurtY-a.y-a.emitterY)
  end
- return sim.aimDirection(a,s.ax,s.ay)
+ return sim.aimDirection(a,dir.ax,dir.ay)
 end
 function A.draw(s,a,body,x,y,sim)
  if not A.visible(s,a) then return end

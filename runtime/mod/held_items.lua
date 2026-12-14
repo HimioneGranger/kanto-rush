@@ -102,6 +102,7 @@ end
 function H.attach(s,kernel,nativeMove,conditions)
   local w,B,S=s.world,kernel.behaviors,kernel.sim
   local histories={}
+  if s.track then s.track(histories) end
   local function history(a)
     local mon=a.battler.mon
     if not histories[mon] then histories[mon]={clawUses=0,leftoverTicks=0,leftoverTime=0} end

@@ -791,6 +791,39 @@ local function pullIntoGust(world,p,tune,dt,groundOffset)
   end
  end
 end
+-- Voluntary input through the start of a cast. Hit resolution, releases
+-- and passive effects remain in step, outside any local pose prediction.
+function M.stepControl(world,a,input,dt)
+ if input.dodge then M.dodge(world,a,input.mx,input.my)end
+ if not a.attack and not a.dodge and not B.blocked(a,"attack",input.attack) then
+  if M.lockedTarget(world,a) and not a.manualAim then M.faceTarget(world,a)
+  elseif input.aimx then a.facing=M.facing(input.aimx-(a.x+a.emitterX),input.aimy-(a.y+a.emitterY),a.facing)
+  elseif (input.mx or 0)~=0 or(input.my or 0)~=0 then a.facing=M.facing(input.mx or 0,input.my or 0,a.facing)end
+  if input.attack then M.attack(world,a,input.attack,input.aimx,input.aimy,input)end
+ end
+ if a.dodge then advanceDodge(world,a,dt)
+ elseif (not a.attack or B.config(world.library.moves[a.attack.key]).move_while_cast or B.phaseAmount(a)>=1) and a.hurt==0 and not B.blocked(a,"move") and a.dodgeRecovery==0 and not a.chargingHydro then
+  local mx,my=input.mx or 0,input.my or 0
+  if input.goal then local dx,dy=input.goal[1]-a.x,input.goal[2]-a.y;if length(dx,dy)>1 then mx,my=M.normalize(dx,dy)end end
+  mx,my=M.normalize(mx,my)
+  if mx~=0 or my~=0 then
+   if a.statuses.confuse then mx,my=confusedWalk(world,a.statuses.confuse,mx,my,dt) end
+   local x,y=a.x,a.y
+   local slow=B.multiplier(a,"slow")*B.multiplier(a,"numb")*B.multiplier(a,"mist_slow")*B.multiplier(a,"curse_boost")
+   local travel=a.speed*B.multiplier(a,"haste")*B.effectiveSlow(a,slow)*dt
+   if a.attack and a.attack.phaseSpeed and B.phaseAmount(a)>=1 then travel=travel*a.attack.phaseSpeed end
+   if world.movementScale then travel=travel*world.movementScale(a)end
+   if world.walkSpeedScale then travel=travel*world.walkSpeedScale(a,mx,my)end
+   local walkX,walkY=mx*travel,my*travel
+   if world.walkVector then walkX,walkY=world.walkVector(a,walkX,walkY)end
+   if a.attack then M.sweepBody(world,a,walkX,walkY)else M.move(world,a,walkX,walkY)end
+   a.moveVX,a.moveVY=(a.x-x)/dt,(a.y-y)/dt
+   a.moving=length(a.x-x,a.y-y)>.001
+   a.voluntaryMotion=a.moving
+   if a.moving and world.onWalkTravel then world.onWalkTravel(a,x,y) end
+  end
+ end
+end
 function M.step(world,dt,inputs)
  world.stepInputs=inputs -- Instantaneous shoves use the defender's input from this tick.
  -- Resolve group hits as one simulation tick, so an area attack cannot end
@@ -817,35 +850,7 @@ function M.step(world,dt,inputs)
   if a.knockback then
    advanceKnockback(world,a,dt,input)
   elseif a.hp>0 and not world.winner then
-   if input.dodge then M.dodge(world,a,input.mx,input.my)end
-   if not a.attack and not a.dodge and not B.blocked(a,"attack",input.attack) then
-    if M.lockedTarget(world,a) and not a.manualAim then M.faceTarget(world,a)
-    elseif input.aimx then a.facing=M.facing(input.aimx-(a.x+a.emitterX),input.aimy-(a.y+a.emitterY),a.facing)
-    elseif (input.mx or 0)~=0 or(input.my or 0)~=0 then a.facing=M.facing(input.mx or 0,input.my or 0,a.facing)end
-    if input.attack then M.attack(world,a,input.attack,input.aimx,input.aimy,input)end
-   end
-   if a.dodge then advanceDodge(world,a,dt)
-   elseif (not a.attack or B.config(world.library.moves[a.attack.key]).move_while_cast or B.phaseAmount(a)>=1) and a.hurt==0 and not B.blocked(a,"move") and a.dodgeRecovery==0 and not a.chargingHydro then
-    local mx,my=input.mx or 0,input.my or 0
-    if input.goal then local dx,dy=input.goal[1]-a.x,input.goal[2]-a.y;if length(dx,dy)>1 then mx,my=M.normalize(dx,dy)end end
-    mx,my=M.normalize(mx,my)
-    if mx~=0 or my~=0 then
-     if a.statuses.confuse then mx,my=confusedWalk(world,a.statuses.confuse,mx,my,dt) end
-     local x,y=a.x,a.y
-     local slow=B.multiplier(a,"slow")*B.multiplier(a,"numb")*B.multiplier(a,"mist_slow")*B.multiplier(a,"curse_boost")
-     local travel=a.speed*B.multiplier(a,"haste")*B.effectiveSlow(a,slow)*dt
-     if a.attack and a.attack.phaseSpeed and B.phaseAmount(a)>=1 then travel=travel*a.attack.phaseSpeed end
-     if world.movementScale then travel=travel*world.movementScale(a)end
-     if world.walkSpeedScale then travel=travel*world.walkSpeedScale(a,mx,my)end
-     local walkX,walkY=mx*travel,my*travel
-     if world.walkVector then walkX,walkY=world.walkVector(a,walkX,walkY)end
-     if a.attack then M.sweepBody(world,a,walkX,walkY)else M.move(world,a,walkX,walkY)end
-     a.moveVX,a.moveVY=(a.x-x)/dt,(a.y-y)/dt
-     a.moving=length(a.x-x,a.y-y)>.001
-     a.voluntaryMotion=a.moving
-     if a.moving and world.onWalkTravel then world.onWalkTravel(a,x,y) end
-    end
-   end
+   M.stepControl(world,a,input,dt)
   end
  end
  for _,actor in ipairs(world.actors) do

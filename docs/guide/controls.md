@@ -12,6 +12,62 @@ Choose **Continue**, highlight a profile, and select **Load**. Each row shows th
 
 To erase a playthrough, choose **Continue**, select the profile, then choose **Delete**. Check the trainer and save number on the confirmation screen. **Cancel** is selected first. Choosing **Delete** again permanently removes that profile and its backup. A profile marked **Unavailable** can also be deleted here.
 
+## Private Union Room
+
+**Experimental multiplayer for trusted friends.** Keep your room code private. Anyone with it can join first or read room traffic. The game checks incoming Pokémon, but a modified game can still send invented stats or moves that pass those checks.
+
+Once both trainers have the Pokédex and at least two Pokémon in their parties, go upstairs in a Pokémon Center and talk to the Union Room clerk. In Viridian City, use the left counter. Both computers need the same Kanto Rush build and an internet connection.
+
+1. One player chooses **Host a room** and selects a connection preference. Privately share the three groups of four characters. The invitation expires after ten minutes or when the host cancels.
+2. The other player chooses **Join with a code**. Type the 12 characters and press Enter. Backspace deletes a character. On a controller, move with the D-pad, press A to add a character, X to delete and Start to join. Esc or B goes back.
+3. After entering the code, choose a connection preference. **Use relay only** is selected first. Both players must choose **Allow direct P2P** for the clerk to try a direct connection. If either player requests relay or the direct check fails, **Cancel connection** is selected. Choose **Use slower relay** if you’re willing to play with extra delay. Both trainers must agree before the clerk lets you in.
+4. Once paired, both players follow the clerk’s save prompts. Face your friend and press A or Enter. Choose **Say hello**, **Trade Pokémon** or **Battle**.
+5. Leave through the south door. If your friend disconnects, use the same door and host a new room to meet again.
+
+The game encrypts trainer names, avatar details, movement, trade offers and battle data before sending them through a public relay. Trading shares only the offered Pokémon. Accepting a battle shares the eligible party, including original trainer details, stats, held items and equipped moves. Your save file stays on your computer.
+
+Direct play shares your local and public IP addresses with your partner and may contact a Google STUN server to find your public address. Relay only skips both steps for both players. The public relay can still see your IP address and connection timing. The choice resets every time you connect. The room uses the relay for invitations, walking and trades even with a direct battle connection.
+
+If a direct connection drops briefly, the games give it a chance to recover. If it stays down, the relay prompt appears again. A battle waits for both players to agree. Cancelling disconnects you and ends the battle without a result. Use the south door to leave.
+
+If a room cannot be found, check the code and make sure the host is still waiting. If the game cannot connect, rerun Setup online and check whether your network allows outbound connections to the relay on TCP port 8883.
+
+### Battling a friend
+
+Face the other trainer, press Enter or A and choose **Battle**. Use the arrows or D-pad to pick a rule. Press Enter or A to toggle it, then select **Send challenge**. Your friend sees all three settings before choosing **Accept** or **Decline**. Decline is selected first. Each new challenge starts with the defaults below.
+
+| Rule | Default | When enabled |
+| --- | --- | --- |
+| Trainer items | Off | Each trainer gets one Potion, one Full Heal and one Ether for the whole battle. Use **Z** and **C** or D-pad up and down to choose, then **X** to use the item on your active Pokémon. An item with no effect stays in the kit. |
+| Held items | On | Pokémon keep the effects of their held items during the match. Turn this off to set them aside temporarily. |
+| Equalize strength | Off | Each eligible Pokémon starts at Level 50 with full HP. Each stat keeps half its earned EVs, rounded down. Species, evolution, IVs, nature, passives and equipped moves stay the same. |
+
+For example, a Pokémon with 252 Special Attack EVs fights with 126. That adds 15 or 16 points to Special Attack at Level 50 with a neutral nature. The rest of the EVs stay where you trained them, each at half value. A Squirtle still uses Squirtle’s base stats, and a Blastoise uses Blastoise’s.
+
+After acceptance, both games share the eligible teams and equipped moves. The trainers step aside and the battle starts on the Union Room floor after a three-second countdown. Each player sees the regular field battle display with their own moves and party.
+
+- Each trainer starts with the first conscious, hatched Pokémon in their party. With the default rules, levels, current HP, held items and equipped field moves carry into the match. A gold marker identifies your fighter.
+- Use the usual [battle controls](#in-a-field-battle) to move, aim, attack and dodge. Use **[** or **]** to select a reserve and **Tab** to switch, or D-pad left/right and **Y**. Selecting a teammate keeps the fight running. Switching has a three-second cooldown.
+- A fainted fighter is replaced automatically by the selected healthy teammate. Defeat the opposing team to win, or hold **R** or controller **Back** for one second to concede. A simultaneous final knockout is a draw.
+- Friendly battles have no pause, Bag, catches, badge boosts, EXP or prize money. After the fight, both trainers resume where they were standing with their original parties intact. A connection loss or disagreement between games ends the match without a result.
+
+The battle display shows **P2P** for a direct connection or **Relay** for the fallback. Both show recent round-trip time in milliseconds and the percentage of incoming messages missed or too late to use. The relay can deliver delayed messages in order, so 0% loss can still feel choppy. Both games adjust prediction and add up to three frames of input delay to absorb uneven arrivals. The room owner can start on either side of the arena.
+
+Your game predicts the next few moments while it waits for your friend’s inputs. A late dodge can undo an apparent hit. Both games must agree on the result. If either party has Mimic equipped, movement and attack windups still respond locally, but hits and switches wait for confirmation.
+
+### Trading Pokémon
+
+1. Talk to your friend and select **Trade Pokémon**. The other trainer chooses **Accept**. Either trainer can start a trade.
+2. Each player chooses one party Pokémon. Keep another healthy Pokémon in your party. Eggs, Mail, key items and HMs cannot be sent. A regular held item goes with its Pokémon.
+3. Check **You give** and **You receive**. The cards show species, nickname, level, original trainer and held item. **Cancel** is selected first. Both trainers must select **Trade and save** for this pair.
+4. Keep both games open until **Trade complete!** appears. Your new Pokémon takes the offered Pokémon’s slot and keeps its original trainer, learned field moves and controls. Trade evolutions happen immediately when eligible. An item used for evolution is consumed. [Solo evolution options](quests.md#evolving-without-a-trade) still work.
+
+Before either game gives up its Pokémon, it saves and verifies a local backup. **Save backup failed** cancels the exchange. Check disk space and try again. Both games save automatically after the swap. Continuing after a trade puts you safely back in the Pokémon Center. If a save fails, check free space and retry before closing the game.
+
+**Trade pending** means the exchange was interrupted between saves. The game holds the offered Pokémon separately so it cannot be used twice. Leave room in your party, then use the same two trainer saves and a fresh code at the upstairs counter. The clerk checks the original decision before admitting you. If the trade went through, you receive the new Pokémon. Otherwise your original Pokémon returns. The original partner’s save is required for this check.
+
+**Emergency backups.** Try the desk recovery first. If a save becomes unusable, close both games and copy both save folders somewhere safe. Look beside the affected slot’s `.lua` file for `.lua.pretrade` and, after another attempt, `.lua.pretrade.prev`. Check the dates together. To undo an exchange, both players should copy the corresponding pre-trade snapshots over their own matching `.lua` files. This rolls back all progress since those snapshots. Restoring only one side can duplicate or lose a Pokémon. Deleting a save slot also deletes its snapshots.
+
 ## New Game options
 
 The **Randomizer** screen shows example Pokémon for starters, wild encounters and trainer teams. Your actual choices are revealed during play. All settings start at **No** for each new trainer. Highlight a setting and press left or right to change it. Choose **Start Game** when you’re ready.

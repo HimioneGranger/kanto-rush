@@ -72,6 +72,7 @@ return function(K)
   -- The active actor slot can be rebound on a switch. Momentum belongs to
   -- the individual party member for this battle.
   local uses={}
+  if s.track then s.track(uses) end
   local function owner(a)return (a.battler and a.battler.mon) or a end
   function w.rolloutNext(a)return (uses[owner(a)] or 0)+1 end
   local function isRoll(key)

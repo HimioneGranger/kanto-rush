@@ -150,7 +150,7 @@ return function(K,Stamina,Channel)
      elseif a.dodge then a.chargingHydro=nil
      else
       charge.age=charge.age+dt
-      local held=a.id~=1 or Channel.held(s,a,charge.key)
+      local held=a.id~=1 and not a.unionHeld or Channel.held(s,a,charge.key)
       if a.id~=1 and (a.tacticalControlled or charge.tactical) then
        held=a.aiChargeHeld==true
        if not a.tacticalControlled and charge.age<.18 then held=true end

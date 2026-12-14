@@ -22,7 +22,7 @@ return function(K)
       if start then start(a,c,r) end
       local t=B.config(r)
       if t.status=='identified' and not a.manualAim then
-        c.markTarget=S.lockedTarget(w,a) or (a.id~=1 and S.target(w,a))
+        c.markTarget=S.lockedTarget(w,a) or (a.id~=1 and not s.unionSeat and S.target(w,a))
       elseif t.revision=='revenge' or t.revision=='dynamic_punch' then
         w.oContactMoves.retell(w,a,c,r,t.revision=='revenge' and .55 or .4)
       end
@@ -55,7 +55,7 @@ return function(K)
       return endsAt
     end
 
-    local pending={}
+    w.revengePending={}
     w.reduceDirectHit=function(a,b,r,c,amount)
       local brace=b.attack
       if brace and S.startupArmored(w,b) and B.config(w.library.moves[brace.key]).revision=='revenge' then
@@ -76,7 +76,7 @@ return function(K)
       local saved=math.min(b.hp,amount)-math.min(b.hp,reduced)
       local castKey=stance.moveKey
       if castKey and w.library.moves[castKey] then
-        pending[#pending+1]={owner=b,foe=a,mon=b.battler.mon,foeMon=a.battler.mon,
+        w.revengePending[#w.revengePending+1]={owner=b,foe=a,mon=b.battler.mon,foeMon=a.battler.mon,
           key=castKey,physical=physical,saved=saved}
       end
       return reduced
@@ -84,8 +84,8 @@ return function(K)
     local step=w.stepRevisions
     w.stepRevisions=function(dt)
       if step then step(dt) end
-      if #pending==0 then return end
-      local ready=pending;pending={}
+      if #w.revengePending==0 then return end
+      local ready=w.revengePending;w.revengePending={}
       for _,counter in ipairs(ready) do
         local a,b=counter.owner,counter.foe
         if not w.winner and a.hp>0 and b.hp>0 and not a.withdrawn and not b.withdrawn

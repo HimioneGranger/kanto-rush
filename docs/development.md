@@ -28,13 +28,13 @@ Interactive Setup offers a desktop shortcut. Use `--desktop-shortcut` or `--no-d
 
 ### What Setup installs
 
-First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.10+ and LÖVE 11.5. Windows uses WinGet (Microsoft App Installer) for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
+First setup needs an internet connection and a graphical desktop. It checks for Git, Python 3.11+ and LÖVE 11.5. Windows uses WinGet (Microsoft App Installer) for missing Git or Python. macOS uses Apple’s Command Line Tools for Git, and Homebrew or the signed Python.org installer for Python. Linux uses APT, DNF or pacman for missing system dependencies. On other distributions, install the listed packages with your package manager and rerun Setup. Run Setup as your own user. It requests administrator access only when a system package needs it.
 
-Setup installs Pillow in the checkout’s `.venv`. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in the selected LÖVE profile and prints its location.
+Setup updates pip in the local environment and installs Pillow and the [Union Room dependencies](../installer/online-requirements.txt) in the checkout’s `.venv`. If online dependencies are unavailable, the story remains playable. The pinned cryptography release currently has no Intel Mac wheel, so automatic Union Room setup on macOS requires Apple silicon. Setup preserves an older incompatible Python environment under `build/` before creating its replacement. If LÖVE 11.5 is missing on macOS, Windows or x86-64 Linux, setup downloads the official release into `build/` and checks its SHA-256. Other Linux CPUs need a distribution build of LÖVE 11.5. The installer fetches the pinned engine, extracts both ROMs locally, builds the mod and plays through the first rival battle in a temporary profile. When verification passes it installs the game in the selected LÖVE profile and prints its location.
 
 ## Manual setup
 
-Install Git, Python 3.10+, Pillow from [requirements.txt](../requirements.txt) and LÖVE 11.5. For the commands below, use `.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` on Windows. You can also activate the virtual environment and use `python` as shown.
+Install Git, Python 3.11+, Pillow from [requirements.txt](../requirements.txt) and LÖVE 11.5. For the commands below, use `.venv/bin/python` on macOS or Linux, or `.\.venv\Scripts\python.exe` on Windows. You can also activate the virtual environment and use `python` as shown.
 
 ```sh
 python play.py --identity kanto-rush-dev setup
@@ -63,6 +63,60 @@ python play.py --identity kanto-rush-dev verify --encounters
 **Combat data.** [Build a separate combat library](#build-the-combat-library) and [compare its records and pixels](#modify-and-verify-combat) against the installation. See the [original comparison](#verified-against-demo-0330) for the historical baseline.
 
 **Platform coverage.** A clean install on macOS reached the first rival battle. A manual check also confirmed that **Continue** loaded a save after rerunning Setup. Native Windows and Linux testing is pending.
+
+### Test private Union Rooms
+
+Normal Play starts a loopback listener. The [private desk](../runtime/mod/union_private.lua) opens an internet connection only after the player selects a connection preference for hosting or joining. Relay only is the default. Both users must opt in to direct play for that room. See [Private Union Room](guide/controls.md#private-union-room) for player instructions. For manual setup, install the optional dependencies with `python -m pip install -r installer/online-requirements.txt`.
+
+After [development setup](#set-up-a-development-profile), use the virtual environment’s Python. Automated runs create disposable profiles. Interactive runs keep RIVER and SKY in separate test profiles named `kanto-rush-union-river` and `kanto-rush-union-sky`. They resume at the Viridian desk on the next launch. Neither mode loads your regular story.
+
+| Command | Test |
+| --- | --- |
+| `love tests/union_timing` | Check buffer growth and recovery offline with asymmetric loss and latency. Use the LÖVE executable from Setup if needed. |
+| `python union_room.py` | Run two games through the clerk, movement, greeting, privacy choices, decline, refused backup, confirmed trade, failed-save retry, battles and exit. Restart both and check Continue and the original pre-trade snapshots. |
+| `python union_room.py --jitter` | Run the same battles with delayed, reordered and skipped input windows. Check that corrections stay within the 16-frame maximum. |
+| `python union_room.py --drop-direct` | Start with direct play, interrupt UDP during the first battle countdown, then confirm the prompt on both sides and finish over relay. |
+| `python union_room.py --decline` | Have the host allow direct and the guest select relay only. Accept on one side and decline on the other. Check both trainers remain at the desk. |
+| `python union_room.py --relay-only` | Skip direct negotiation. Combine with `--jitter`, `--host` or `--guest` to exercise the fallback. |
+| `python union_room.py --interrupt` | Drop the decision after the host saves. Restart both games, resolve the trade at the desk with a new invite, and restart again to verify both parties. |
+| `python union_room.py --abort` | Disconnect after the guest sets its offer aside, before the host swaps. Check both original Pokémon return. |
+| `python union_room.py --interactive` | Pair the two test trainers. Accept the save prompts in each window, then use the regular controls. Close the windows to end the test. |
+| `python union_room.py --host` | Choose a connection preference as RIVER to host for a second computer. Share the displayed code privately. |
+| `python union_room.py --guest` | Start SKY at the Viridian desk. Talk to the clerk and enter the invite by hand. A normal Play user can also join. |
+
+For a first trade across two computers, open the host and guest **game windows** and confirm the clerk’s save prompts on both. Follow [Trading Pokémon](guide/controls.md#trading-pokémon) to exchange the second party members. After both games report **Trade complete!**, close and relaunch each with its original command. On fresh test profiles, RIVER should now have SKY’s Lv. 12 Pidgey GUST holding an Oran Berry. SKY should have RIVER’s Lv. 30 SPOON, which evolves from Kadabra into Alakazam during the trade. Both trainers keep their own Pikachu. Later runs use the saved parties.
+
+The [driver](../tests/union_room.lua) uses the installed menu and checks the remote animation, facing, nameplate and greeting. The two-game test shares the temporary invite locally to simulate typing. Movement travels over the internet. It compares each displayed destination and direction with the sender’s log and requires the final positions to match. Bridge transit times use one computer’s monotonic clock. Captures and movement logs stay in `build/union-room/`.
+
+The [bridge](../installer/union.py) uses TLS to the public MQTT test broker `broker.emqx.io` on port 8883. Both test commands can select a different TLS broker with `--broker HOST`. The random 12-character invitation derives a key for AES-GCM and a separate hashed topic. Each game binds the opposite seat to a fresh session ID. The relay carries avatar details, the game fingerprint, session metadata, [poses](../runtime/mod/union_motion.lua), selected trade offers and trade messages. Accepted battles exchange both eligible parties, their equipped moves, controller inputs and synchronization checks. The broker can observe connection metadata, timing and encrypted packet sizes. It does not provide accounts or guaranteed availability. Possession of the code grants access. Local collision decisions can still put two players on the same tile.
+
+Both clients use the v8 protocol. The local bridge accepts four concurrent connections with a burst of six, replenishing two per second. It limits incoming relay messages to 24 per second, new reliable control events to six per second and direct packets to 160 per second, with short burst allowances. Excess datagrams are dropped. A control overload closes the room to preserve message order. [Record validation](../runtime/mod/union_validation.lua) checks decoded Pokémon against a fresh encoding and checks equipped field moves against the species library. These checks cannot prove how a Pokémon was obtained.
+
+Each side saves its active slot and verifies a separate `.lua.pretrade` copy before committing to a trade. The prior readable snapshot rotates to `.lua.pretrade.prev`. Both follow the slot through deletion. A failed backup cancels before the host sends a prepare message or the guest removes its Pokémon. [Trading Pokémon](guide/controls.md#trading-pokémon) covers interrupted trades and recovery.
+
+### Friendly battle synchronization
+
+Choose **Battle** at the other trainer. The v8 challenge carries three binary flags for trainer items, held items and equalization (default `010`). Acceptance echoes the flags, and both games include them in the match digest. Level 50 and half EVs are applied to decoded copies using native stat recalculation. The trainer kit uses the existing item effects and cooldown, with its own inventory per side. Both players keep their original parties. On acceptance the [team codec](../runtime/mod/union_team.lua) packs each conscious, hatched party member with its four equipped slots. Both clients use strict Gen III decoding for both teams. The match uses the Union Room floor, a shared seed, agreed combat sides and the [field combat rules](../runtime/mod/union_battle.lua). The [battle view](../runtime/mod/union_battle_view.lua) stages both trainers for drawing and gives each player the regular field HUD with their own team first. The trainers keep their conversation tiles throughout the match. Story rewards, saving and AI controllers are outside the match.
+
+The [direct transport](../installer/union_direct.py) uses aioice for UDP connectivity checks at the counter after pairing and mutual consent. It gathers local addresses and tries STUN through `stun.l.google.com:19302`. The bridge exchanges ICE credentials and candidates inside encrypted room messages. Directional AES-GCM keys bind battle packets to this pair of sessions. Both desks must report fresh authenticated round trips before direct admission. The initial check has a 14-second deadline. After the direct ping expires (400 ms), a further second allows brief outages to recover. If direct play fails, each bridge requires both trainers’ affirmative choices for this session before carrying battle inputs over MQTT. Waiting at the prompt suspends battle playback. Resolving a pending trade at the desk bypasses the battle check. The relay always carries room state, team exchange, result checks and trades. Set `KANTO_UNION_RELAY_ONLY=1` before Play to skip ICE and address sharing on that machine. Both sides need the same protocol version.
+
+The [match loop](../runtime/mod/union_match.lua) assigns sides using the challenge ID and the two team hashes. Room ownership gives no command priority. Each peer samples at 60 Hz and steps combat twice per paired input. Input packets repeat up to 48 samples and acknowledge the last contiguous remote frame. Both peers use this feedback to adjust pacing by up to 4%. Direct input windows go out every sample. If sampling stalls, the bridge repeats the last window over UDP every 125 ms so both simulations can recover. During a relay battle the bridge combines the latest overlapping input window, checks, acknowledgements and probes in a single publication on a 125 ms cadence. A changed control can use up to 80 ms of spare time from earlier slots. The sustained battle rate stays at or below eight messages per second. A rolling limit of nine publications in 1.1 seconds includes the invitations and team handshake leading into battle. This preserves taps while avoiding queues of stale updates. In a short paired test on the public broker, sending 14 messages per second in each direction lost 38 of 140 QoS 0 publications and 36 of 140 at QoS 1. All 80 messages arrived at eight per second. The observed ceiling can vary. The two-game driver counts sent and accepted relay battle messages by sequence number and reports median and p95 transit using the shared monotonic clock.
+
+The HUD reports the median of up to five recent round trips and the percentage of gaps in the last 100 incoming sequence numbers for the active route. A relay probe requests an echo once per second. Round-trip estimates subtract the time the echo waited for its outgoing slot. Sequence gaps include late packets discarded by the bridge. TCP retransmissions are invisible to this measurement.
+
+Starting in the countdown, each one-second state check carries a proposed input buffer of zero to three samples based on route, latency, sequence gaps and late input windows. Each side takes the larger proposal for the same tick after a one-second delivery allowance. During combat the timing tier can increase one step per report and drops one step after three consecutive lower proposals. These settings affect playback only.
+
+A [silent second simulation](../runtime/mod/union_rollback.lua) predicts up to four, six or eight input frames ahead on direct connections. The usual relay tier uses a two-frame buffer and 12 frames of prediction. High latency (260 ms or more), 5% message loss or frequent input gaps beyond 14 frames raise that to three and 16 frames respectively. It predicts held controls, saves mutable state before each predicted frame and rewinds on a mismatch. Only the confirmed simulation plays sound, sends checks or declares a result. A discrepancy in selected local state disables replay for that match. Parties with Mimic also use local pose prediction because temporary move recipes share a library. Beyond the active prediction window, local movement and windup previews can continue to the 22-sample limit on direct routes or 30 samples on relay. Longer stalls pause the fight. The automatic driver reports the route, round-trip estimate, message loss, buffer, prediction window, correction depth and local versus confirmed response times. Its separate bridge transit measurement covers walking in the plaza.
+
+Each second both games compare a digest of selected state including party HP, actor positions and stamina. They check the final result before declaring a winner. This is a test relay for trusted friends, with no server-side referee.
+
+The two-game run trades first and uses the resulting parties for a declined challenge, a battle with three dropped input sends per trainer, a six-member rematch ending in concession and an intentional synchronization failure. Check both capture files in `build/union-room/` and both cold Continue results. For a manual test, run the host and guest commands on different computers and follow [Battling a friend](guide/controls.md#battling-a-friend).
+
+### Trade persistence
+
+The [offer codec](../runtime/mod/union_offer.lua) uses the engine’s strict Gen III Pokémon decoder, plus the offered individual’s Kanto Rush move history and assignments. The [trade flow](../runtime/mod/union_trade.lua) binds both confirmations to the exact offers and a fresh transaction ID. The bridge retransmits each trade message until acknowledged, independently of disposable movement updates.
+
+After confirmation, the host saves an abort receipt. The guest saves its offered Pokémon separately in the active slot before reporting readiness. The host then saves the swap and commit receipt together. The guest checks the decision against a hash it saved earlier, settles once and acknowledges only after saving. A failed write pauses for retry. If the connection drops between writes, pair the same saves at the clerk. Recovery runs before the two-member party check. There is no central account database or recovery service. Losing the partner’s save or restoring old backups can prevent recovery. Trade only with trusted players.
 
 ## Source map
 
@@ -103,7 +157,7 @@ The [banner and gameplay captures](images/) are for the GitHub page only. The op
 
 ## Build the combat library
 
-Use Python 3.10 or newer and your own local copies of these two GBA ROMs. The builder checks both files before it writes any output.
+Use Python 3.11 or newer and your own local copies of these two GBA ROMs. The builder checks both files before it writes any output.
 
 | Input | Supported SHA-1 |
 |---|---|

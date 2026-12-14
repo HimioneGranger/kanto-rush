@@ -14,7 +14,7 @@ index c5bad24..1dee337 100644
 +  if not recovered and os.getenv("KANTO_RUSH_MODE") then error(recoveryError) end
    if not recovered then
      Importer = makeLauncher({ initialTab = "box" })
-@@ -955,4 +957,13 @@ function love.load(args)
+@@ -955,4 +957,15 @@ function love.load(args)
    end
 
 +  if os.getenv("KANTO_RUSH_MODE") == "import" then
@@ -24,11 +24,13 @@ index c5bad24..1dee337 100644
 +  if os.getenv("KANTO_RUSH_MODE") == "story" then
 +    launchedIntoGame = true
 +    bootGame("firered")
++    Game.kantoUnionAddress = os.getenv("KANTO_UNION_ADDR")
++    Game.kantoUnionToken = os.getenv("KANTO_UNION_TOKEN")
 +    return
 +  end
    local RomImporter = require("src.import.RomImporter")
    local resolvedLaunch = LaunchOptions.resolveRequest(arg, args)
-@@ -1088,5 +1099,5 @@ function love.update(dt)
+@@ -1088,5 +1101,5 @@ function love.update(dt)
    if TouchEditor then return TouchEditor.update(dt) end
    if Studio then return Studio.update(dt) end
 -  local launchURI = LaunchOptions.pollURI()
@@ -39,7 +41,30 @@ diff --git a/src/core/Game3.lua b/src/core/Game3.lua
 index 4cb9dc7..bbfe019 100644
 --- a/src/core/Game3.lua
 +++ b/src/core/Game3.lua
-@@ -377,4 +377,9 @@ end
+@@ -377,4 +377,32 @@ end
++-- Keep two verified snapshots separate from normal save rotation. Never
++-- overwrite the previous good snapshot with an interrupted write.
++function Game3:backupUnionTrade()
++  if not self:saveGame() then return false end
++  local fs = SaveData.persistenceFs()
++  local path = SaveData.saveFilename(self.session.version)
++  local backup = path .. ".pretrade"
++  local function verifiedWrite(name, data)
++    return fs.write(name, data) and fs.read(name) == data
++  end
++  local body = fs.read(path)
++  local saved = body and SaveData.decode(body)
++  if type(saved) ~= "table" or type(saved.party) ~= "table" then return false end
++  if fs.getInfo(backup) then
++    local old = fs.read(backup)
++    if not old then return false end
++    local previous = SaveData.decode(old)
++    if type(previous) == "table" and type(previous.party) == "table"
++        and not verifiedWrite(backup .. ".prev", old) then return false end
++  end
++  return verifiedWrite(backup, body)
++end
++
  function Game3:writeOptions()
    if type(self.options) ~= "table" then return end
 +  if os.getenv("KANTO_RUSH_MODE") == "story" then
@@ -126,7 +151,7 @@ index 26215b3..94971ee 100644
 @@ -1296,4 +1296,18 @@ local function slotNames(key, id)
  end
 
-+local slotSuffixes = { ".lua.bak", ".lua.tmp", ".cart", "_trade.lua", "_xtrade.lua", "_xtrade.lua.tmp", ".lua" }
++local slotSuffixes = { ".lua.pretrade", ".lua.pretrade.prev", ".lua.bak", ".lua.tmp", ".cart", "_trade.lua", "_xtrade.lua", "_xtrade.lua.tmp", ".lua" }
 +
 +local function nextSlotId(key, fs, number)
 +  while true do

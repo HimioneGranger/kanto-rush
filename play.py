@@ -346,7 +346,9 @@ def main():
             elif args.action == "verify":
                 verify(profile, executable, encounters=args.encounters)
             else:
-                run_love(executable, profile / "kanto-engine", args.identity, "story")
+                from installer.union import private_bridge
+                with private_bridge() as env:
+                    run_love(executable, profile / ENGINE, args.identity, "story", **env)
     except (OSError, ValueError, ImportError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\n")
 

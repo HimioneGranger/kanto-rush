@@ -1,6 +1,7 @@
 return function(s,kernel,has,damaging)
   local w,S,B=s.world,kernel.sim,kernel.behaviors
   local stickyReady,hauntReady,fearReady,wispUsed={},{},{},{}
+  if s.track then s.track(stickyReady,hauntReady,fearReady,wispUsed) end
   w.passiveCooldown("sticky_contact",stickyReady)
   w.passiveCooldown("haunting_step",hauntReady)
   w.passiveCooldown("lingering_fear",fearReady)

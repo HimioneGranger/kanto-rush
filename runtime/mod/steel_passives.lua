@@ -3,6 +3,7 @@ local Types = require("src.core.game3.battle.types")
 return function(s, kernel, has, moveType)
   local w, S, B = s.world, kernel.sim, kernel.behaviors
   local tempers, mirrorReady = {}, {}
+  if s.track then s.track(tempers,mirrorReady) end
 
   w.passiveCooldown("mirrored_surface",mirrorReady)
   w.temperedWard = function(actor)
