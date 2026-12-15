@@ -36,7 +36,7 @@ return function(s,lib,loadout)
     known[slot]={};for _,key in ipairs(loadout.available(s.game.session,mon))do known[slot][key]=true end
   end
   local battle={session=s.game.session,playerParty=party,player=player,wild=not s.trainerId,kantoField=true}
-  local partyShare=not s.game.session.options or s.game.session.options.kantoExpShare~=false
+  local partyShare=(s.game.session.options or {}).kantoExpShare==true
   battle.partyShare=partyShare
   local awards=Experience.awardFoe(battle,{mon=s.foe,participants=sentIn},{partyShare=partyShare})
   local pages={}

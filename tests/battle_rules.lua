@@ -43,7 +43,8 @@ return function(game)
       level,speed(79,level),speed(8,level),speed(4,level),speed(25,level),speed(78,level),speed(101,level)))
   end
 
-  local session=require("src.core.game3.save_schema_firered").newGame({name="LEAF",gender=1})
+  local Schema=require("src.core.game3.save_schema_firered")
+  local session=Schema.newGame({name="LEAF",gender=1})
   require("src.mods.Runtime").emit("save.created",{game=game,save=session})
   assert(require("src.core.game3.party").giveMon(session,8,26))
   session.map,session.x,session.y,session.facing="FR_ROUTE_6",12,33,"right"
@@ -62,6 +63,38 @@ return function(game)
   local w,stage=s.world,s.ground
   local a,b=w.actors[1],w.actors[2]
   assert(s.walkSpeed==pace(a.battler.mon) and b.walkSpeed==pace(b.battler.mon))
+  -- Check the actual Battle Options toggle and awards with a fresh profile.
+  do
+    local save=Schema.newGame({name="LEAF",gender=1})
+    local options={}
+    local ctx={game={options=options,session=save},options=options,session=save}
+    require("src.core.game3.options").bind(save,options)
+    local share
+    for _,row in ipairs(require("src.ui.game3.option_rows").build(ctx)) do
+      if row.id=="kantoExpShare" then share=row end
+    end
+    local party=require("src.core.game3.party")
+    assert(party.giveMon(save,4,25) and party.giveMon(save,7,25))
+    local lead,bench=save.party[1],save.party[2]
+    local award=module("experience")
+    local loadout=module("loadout")(w.library,module("native_move"))
+    local function checkAward(label,benchEarns)
+      assert(share.value(ctx)==label)
+      local before,resting=lead.exp,bench.exp
+      award({game=ctx.game,team=save.party,teamSlots={1,2},slot=1,mon=lead,
+        participants={[1]=true},foe={species=19,level=5},fighters={},keepLoadouts={}},w.library,loadout)
+      assert(lead.exp>before and (bench.exp>resting)==benchEarns)
+    end
+    checkAward("OFF",false)
+    assert(share.step(ctx,1))
+    checkAward("ON",true)
+    assert(Schema.fromSaveTable(Schema.toSaveTable(save)).options.kantoExpShare==true)
+    assert(share.step(ctx,-1))
+    checkAward("OFF",false)
+    bench.item=require("src.core.game3.constants.firered.items").byName.ITEM_EXP_SHARE
+    checkAward("OFF",true)
+    print("PASS Party EXP Share defaults off, toggles both ways and respects held Exp. Share")
+  end
   local function checkPath()
     local path=assert(b.spawnPath)
     assert(path[1].x==a.x and path[1].y==a.y and path[#path].x==b.x and path[#path].y==b.y)

@@ -14,10 +14,10 @@ return function(mod)
    end
   end
   rows[#rows+1]={id='kantoExpShare',label='PARTY EXP SHARE',
-   value=function(g)return Options.block(g.options).kantoExpShare~=false and 'ON' or 'OFF'end,
+   value=function(g)return Options.block(g.options).kantoExpShare==true and 'ON' or 'OFF'end,
    step=function(g)
     local options=Options.block(g.options)
-    options.kantoExpShare=options.kantoExpShare==false
+    options.kantoExpShare=options.kantoExpShare~=true
     return true
    end}
   return rows

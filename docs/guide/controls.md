@@ -139,7 +139,7 @@ When a Pokémon learns a move, you can decline immediate assignment and equip it
 
 | Setting | Where to change it | What changes |
 |---|---|---|
-| Party EXP Share | Start → Option → Battle Options → Party EXP Share | On by default. Eligible party members split the base award. Off uses participant and held Exp. Share rules. Lucky Egg modifies its holder’s award. |
+| Party EXP Share | Start → Option → Battle Options → Party EXP Share | Off by default. Participants and Exp. Share holders earn EXP. Turn it on to split the base award among all eligible party members. Lucky Egg boosts its holder’s award either way. |
 | Zoom | Option → Extras → Zoom, or − / = | Changes how many tiles fit in view. A wider view helps track Red or a second opponent. |
 | Windowed / borderless | Option → Video → Video Mode, or F11 | Toggles the display mode. Some Mac keyboards require Fn–F11. |
 | Text speed | Option → Speed → Text Speed | The mod initializes the normal default to fast. You can change it afterward. |
