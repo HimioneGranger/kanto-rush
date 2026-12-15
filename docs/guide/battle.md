@@ -32,11 +32,13 @@ The [Thunder Badge](travel.md#badges-and-field-moves) adds 10% to your Pokémon�
 
 ## Move clashes
 
-Meet a single-hit strike head-on with another active strike, or intercept an airborne shot with a shot of your own. Time it so the attacks touch before either lands. A move still winding up cannot protect you. A swing cannot block a shot.
+Meet a single-hit strike head-on with another single-hit strike, or intercept an airborne shot with a shot of your own. Time it so the attacks touch before either lands. A swing cannot block a shot.
+
+**Melee timing.** Once one strike is active, the other can tie in the last **50 ms of its windup** (about three frames at 60 FPS). Both strikes must already be aimed and positioned to touch. Two windups cannot clash, and the grace window never lets a move deal damage early.
 
 **Check base power in Known Moves.** If the weaker attack has at least half the stronger attack’s power, both cancel. Scratch (40) can stop Drill Peck (80) exactly at the limit. Tackle (35) loses to Drill Peck, which continues and can still hit. Speed gives no tie-break.
 
-- **Melee.** Aim within 60° of each other. On a tie both fighters recoil up to six pixels, recover for 0.15 seconds and get back **half the stamina they spent**. Cooldowns and the delay before stamina regenerates continue normally. A breakthrough gives no refund.
+- **Melee.** Each Pokémon must aim within 60° of the direction toward its opponent. On a tie, both Pokémon flash and the camera shakes during a 220 ms freeze. Each slides back up to eight pixels (half a tile) during the 0.15-second recovery and gets back **half the stamina it spent**. Cooldowns and the delay before stamina regenerates continue normally. A breakthrough requires two active strikes and gives no refund.
 - **Shots.** Only the colliding shots are consumed on a tie. The rest of a volley keeps flying. Shots give no stamina refund. [Elemental reactions](terrain.md#projectiles-cover-and-switching) take priority over power.
 - **Exceptions.** Beams, held streams, grabs, multi-hit melee moves, status moves and ground hazards keep their usual behavior. Attacks without a defined base power skip the ordinary power comparison.
 

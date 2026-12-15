@@ -161,6 +161,7 @@ return function(game)
 
   -- Drive the actual encounter hooks, synchronizing the release tick.
   S.setSpecies(w,b,21)
+  local impact=module("impact")
   local terrain,bodies=w.walls,w.solidBodies
   local dt=1/120
   s.cut,s.intro,s.introPrompt=nil,0,nil
@@ -174,12 +175,20 @@ return function(game)
       actor.cooldowns,actor.stamina,actor.staminaDelay={},100,0
       actor.manualAim=true
     end
-    w.walls,w.projectiles,s.hitLag={},{},0
+    w.walls,w.projectiles,s.hitLag,s.hitFeedback={},{},0,nil
+    s.vfx.trauma=0
   end
   local function cast(actor,key,dir)
     assert(S.attack(w,actor,key,actor.x+dir*100,actor.y+actor.emitterY,{}),key)
     local c=actor.attack
     c.age=c.release
+    return c
+  end
+  local function windup(actor,key,dir,remaining,rate)
+    local c=cast(actor,key,dir)
+    -- Leave this much combat time to release after the next simulation tick.
+    c.startupRate=rate
+    c.age=c.release-(remaining+dt)*(rate or 1)
     return c
   end
   local hp1,hp2=a.hp,b.hp
@@ -191,24 +200,92 @@ return function(game)
     cast(a,"004:MOVE_SCRATCH",1)
     if not reverse then cast(b,"021:MOVE_DRILL_PECK",-1) end
     S.step(w,dt,{})
-    assert(s.hitLag>=.13 and not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
+    assert(s.hitLag==.22 and not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
   end
+  -- Test the inclusive boundary with normal and Quick Claw startup.
+  for _,rate in ipairs({1,1.5}) do
+    reset(24)
+    local pending=windup(a,"004:MOVE_SCRATCH",1,.05,rate)
+    local incoming=cast(b,"021:MOVE_DRILL_PECK",-1)
+    S.step(w,dt,{})
+    assert(s.hitLag==.22 and not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
+    assert(incoming.released and not pending.released and not pending.hadHit)
+    assert(a.stamina==100-pending.staminaPaid*.5 and b.stamina==100-incoming.staminaPaid*.5)
+    assert(impact.clashPose(s,a).attack.age==pending.release)
+    -- Outside body range, the active strike can persist into the next tick.
+    reset(42)
+    incoming=cast(a,"004:MOVE_SCRATCH",1)
+    pending=windup(b,"021:MOVE_DRILL_PECK",-1,.0501,rate)
+    S.step(w,dt,{})
+    assert(s.hitLag==0 and a.attack==incoming and b.attack==pending and not pending.released)
+    S.step(w,dt,{})
+    assert(s.hitLag==.22 and not a.attack and not b.attack and not pending.released)
+  end
+  reset(22)
+  windup(a,"004:MOVE_SCRATCH",1,.01)
+  windup(b,"021:MOVE_DRILL_PECK",-1,.02)
+  S.step(w,dt,{})
+  assert(s.hitLag==0 and not a.attack.released and not b.attack.released and a.hp==hp1 and b.hp==hp2)
   S.setSpecies(w,a,8)
+  -- An out-of-band windup cannot win or lose a breakthrough before release.
+  reset(42)
+  cast(a,"008:MOVE_TACKLE",1)
+  windup(b,"021:MOVE_DRILL_PECK",-1,.03)
+  S.step(w,dt,{})
+  assert(s.hitLag==0 and a.attack and b.attack)
+  reset(64)
+  cast(a,"008:MOVE_BITE",1)
+  windup(b,"021:MOVE_PECK",-1,.02)
+  S.step(w,dt,{})
+  assert(s.hitLag==0 and a.attack and b.attack)
+  reset(42)
+  windup(a,"008:MOVE_WATER_GUN",1,.03)
+  cast(b,"021:MOVE_PECK",-1)
+  S.step(w,dt,{})
+  assert(s.hitLag==0 and not a.attack.released and b.attack and #w.projectiles==0)
+  print("PASS 50 ms melee grace, accelerated windup, power and reach limits")
   reset(22)
   local left=cast(a,"008:MOVE_BITE",1)
   local right=cast(b,"021:MOVE_PECK",-1)
   local cooldown=a.cooldowns[left.key]
   S.step(w,dt,{})
   assert(not a.attack and not b.attack and a.hp==hp1 and b.hp==hp2)
-  assert(s.hitLag>=.13 and s.hitFeedback.clash and b.x-a.x>32)
+  assert(s.hitLag==.22 and s.hitFeedback.clash and s.vfx.trauma>=.9)
   assert(left.staminaPaid>10 and a.stamina==100-left.staminaPaid*.5 and b.stamina==100-right.staminaPaid*.5)
   assert(a.staminaDelay>0 and math.abs(a.cooldowns[left.key]-cooldown+dt)<1e-6)
   assert(not S.dodge(w,a,1,0))
+  local x1,x2,time=a.x,b.x,w.time
+  local pose1,flash1=impact.clashPose(s,a)
+  local pose2,flash2=impact.clashPose(s,b)
+  assert(pose1.attack==left and pose2.attack==right and flash1>=.8 and flash1==flash2)
+  s.update(.11)
+  local _,fading=impact.clashPose(s,a)
+  assert(fading>0 and fading<flash1 and s.hitLag==.11)
+  s.update(.11)
+  assert(s.hitLag==0 and w.time==time and a.x==x1 and b.x==x2)
+  assert(impact.clashPose(s,a)==a and impact.clashPose(s,b)==b)
+  S.step(w,dt,{})
+  assert(a.x<x1 and a.x>x1-8 and b.x>x2 and b.x<x2+8)
+  for _=2,15 do S.step(w,dt,{}) end
+  assert(math.abs(x1-a.x-8)<1e-6 and math.abs(b.x-x2-8)<1e-6)
+  assert(not a.knockback and not b.knockback and a.dodgeRecovery>0 and b.dodgeRecovery>0)
+  reset(22)
+  cast(a,"008:MOVE_BITE",1)
+  cast(b,"021:MOVE_PECK",-1)
+  S.step(w,dt,{})
+  x1,x2=a.x,b.x
+  w.walls={{x=x1-a.r-5,y=a.y-20,w=2,h=40}}
+  s.update(.22)
+  for _=1,15 do S.step(w,dt,{}) end
+  assert(math.abs(x1-a.x-3)<.01 and math.abs(b.x-x2-8)<1e-6)
+  assert(a.hp==hp1 and b.hp==hp2 and a.hurt==0 and b.hurt==0)
+  print("PASS tied melee holds contact, flashes, shakes and slides both fighters up to eight pixels")
   reset(22)
   local heavy=cast(b,"021:MOVE_DRILL_PECK",-1)
   local light=cast(a,"008:MOVE_TACKLE",1)
   S.step(w,dt,{})
   assert(a.hp<hp1 and b.hp==hp2 and not a.attack and heavy.hadHit and a.stamina==100-light.staminaPaid)
+  assert(s.hitLag<.22 and impact.clashPose(s,a)==a and impact.clashPose(s,b)==b)
   print("PASS simultaneous melee, half refund, recovery, cooldown and strong breakthrough")
   reset(42)
   local c=cast(a,"008:MOVE_BITE",1)
@@ -236,6 +313,7 @@ return function(game)
   local extra=shot(b,"008:MOVE_WATER_GUN",84,-1)
   S.step(w,dt,{})
   assert(p.ended=="clash" and q.ended=="clash" and #w.projectiles==1 and w.projectiles[1]==extra and s.hitLag==0)
+  assert(not a.knockback and not b.knockback and not s.hitFeedback and s.vfx.trauma==0)
   reset(108)
   p=shot(a,"008:MOVE_WATER_GUN",34,1)
   local steam=s.surfaces.steamCount

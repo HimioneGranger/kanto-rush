@@ -1,4 +1,4 @@
--- Clash only active attack shapes. Power is independent of the target's
+-- At least one strike must be active. Power is independent of the target's
 -- defenses, effectiveness, the attacker's level and damage rolls.
 local Pokemon=require("src.core.game3.pokemon")
 return function(kernel,nativeMove,surfaces)
@@ -24,15 +24,15 @@ return function(kernel,nativeMove,surfaces)
     return a<=2*b,b<=2*a
   end
 
-  local function feedback(s,x,y,a,b,melee,tie)
+  local function feedback(s,x,y,a,b,melee,tie,dx,dy)
     if melee then
-      local duration=tie and .14 or .065
+      local duration=tie and .22 or .065
       if s.hitLag<duration then
         s.hitLag=duration
-        s.hitFeedback={clash=true,age=0,duration=duration,power=tie and 3 or 2,flash=tie and .18 or .09}
+        s.hitFeedback={clash=true,age=0,duration=duration,power=tie and 4 or 2,flash=tie and .18 or .09}
       end
     end
-    if s.surfaces.onClash then s.surfaces.onClash(x,y,a,b,melee,tie) end
+    if s.surfaces.onClash then s.surfaces.onClash(x,y,a,b,melee,tie,dx,dy) end
     if s.audio then s.audio:limited("auto_se_129",{x=x,y=y,id=0},.055,
       {gain=melee and .52 or .29,pitch=tie and 1.12 or .85,priority=3,maxAge=.28}) end
   end
@@ -66,39 +66,46 @@ return function(kernel,nativeMove,surfaces)
       x,y=bx,by
     end
   end
-  local function stop(w,strike,dx,dy,tie)
+  local function stop(strike,dx,dy,tie)
     local a,c=strike.actor,strike.cast
     c.spentContact,c.remainingLunge=true,0
     a.attack,a.age=nil,0
     a.dodgeRecovery=math.max(a.dodgeRecovery,.15)
     if tie then
       if a.stamina then a.stamina=math.min(100,a.stamina+(c.staminaPaid or 0)*.5) end
-      S.sweepBody(w,a,6*dx,6*dy,false)
+      -- Show the cancelled windup's contact frame without releasing the move.
+      c.age=math.max(c.age,c.release)
+      -- Hold contact during hitlag, then slide apart within the recovery window.
+      -- No launch vector for directional influence on a mutual recoil.
+      a.knockback={dx=dx,dy=dy,distance=8,duration=.12,remaining=.12,wallStun=0,clashCast=c}
     end
   end
-  local function strikePairs(s,list)
-    local w=s.world
-    table.sort(list,function(a,b)return a.cast.id<b.cast.id end)
+  local function tryClash(s,left,right,grace)
+    local a,b=left.actor,right.actor
+    if a.attack~=left.cast or b.attack~=right.cast or not S.hostile(a,b) or a.hp<=0 or b.hp<=0
+        or not S.castCanHit(a,right.cast.id) or not S.castCanHit(b,left.cast.id) then return end
+    local p,q=power(left.tune,left.recipe,left.cast),power(right.tune,right.recipe,right.cast)
+    if not p or not q then return end
+    local first,second=result(p,q)
+    -- A windup can force a tie, never an early breakthrough in either direction.
+    if grace and not (first and second) then return end
+    local x,y,dx,dy=contact(s.world,left,right)
+    if not x then return end
+    if first then stop(left,-dx,-dy,second) end
+    if second then stop(right,dx,dy,first) end
+    feedback(s,x,y,left.recipe.move_type,right.recipe.move_type,true,first and second,dx,dy)
+  end
+  local function castOrder(a,b) return a.cast.id<b.cast.id end
+  local function strikePairs(s,list,windups)
+    -- Resolve active pairs first so a windup cannot steal an existing clash.
+    table.sort(list,castOrder)
     for i,left in ipairs(list) do
-      local a=left.actor
-      for j=i+1,#list do
-        local right=list[j]
-        local b=right.actor
-        if a.attack~=left.cast then break end
-        if b.attack==right.cast and S.hostile(a,b) and a.hp>0 and b.hp>0
-            and S.castCanHit(a,right.cast.id) and S.castCanHit(b,left.cast.id) then
-          local p,q=power(left.tune,left.recipe,left.cast),power(right.tune,right.recipe,right.cast)
-          if p and q then
-            local x,y,dx,dy=contact(w,left,right)
-            if x then
-              local first,second=result(p,q)
-              if first then stop(w,left,-dx,-dy,second) end
-              if second then stop(w,right,dx,dy,first) end
-              feedback(s,x,y,left.recipe.move_type,right.recipe.move_type,true,first and second)
-            end
-          end
-        end
-      end
+      for j=i+1,#list do tryClash(s,left,list[j],false) end
+    end
+    if not windups then return end
+    table.sort(windups,castOrder)
+    for _,left in ipairs(list) do
+      for _,right in ipairs(windups) do tryClash(s,left,right,true) end
     end
   end
 
@@ -168,7 +175,8 @@ return function(kernel,nativeMove,surfaces)
   end
 
   function C.attach(s)
-    s.world.clashStrikes=function(list) strikePairs(s,list) end
+    s.world.clashGrace=.05
+    s.world.clashStrikes=function(list,windups) strikePairs(s,list,windups) end
     s.world.clashShots=function(paths,shotContact) shotPairs(s,paths,shotContact) end
   end
   return C

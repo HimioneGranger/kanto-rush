@@ -250,17 +250,26 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
       fx:addTrauma(.3)
       return mid(ramp)
     end
-    g.onClash=function(x,y,a,b,melee,tie)
+    g.onClash=function(x,y,a,b,melee,tie,dx,dy)
       local heavy=melee and tie
-      for _,kind in ipairs({a,b}) do
+      for i,kind in ipairs({a,b}) do
         local ramp=VFX.palette(kind)
+        local side=i==1 and 1 or -1
         fx:emit{x=x,y=y,z=8,n=heavy and 12 or 6,kind="streak",speed={80,heavy and 230 or 155},
+          dir=heavy and {-dy*side,dx*side} or nil,spread=1.15,
           drag=7,life={.12,.26},ramp=ramp,edge=dark(ramp),add=true}
+        if heavy then
+          -- Two bright strokes meet at the contact point during the freeze.
+          fx:addSlash{x=x,y=y-8,dx=dx*side,dy=dy*side,count=1,length=20,life=.09,edge=P.GOLD[2]}
+        end
       end
       fx:addRing{x=x,y=y-8,r0=3,r1=heavy and 27 or 16,life=.22,ramp=P.NORMAL,breakup=.35}
       if melee then
         fx:addRing{x=x,y=y-8,r0=1,r1=14,life=.12,ramp=P.ELECTRIC}
-        fx:addTrauma(heavy and .66 or .36)
+        if heavy then
+          fx:addGlow{x=x,y=y,z=8,r=11,life=.12,color=P.GOLD[2],alpha=.5}
+          fx:addTrauma(.94,dx,dy,2.5)
+        else fx:addTrauma(.36) end
       end
     end
     g.onAsh=function(x,y)

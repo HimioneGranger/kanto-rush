@@ -147,6 +147,16 @@ function Impact.nativeFrame(s,game,dt,nextHook)
   if not ok then error(err) end
 end
 
+-- The simulation cancels both attacks immediately. Keep their contact frames
+-- for drawing only and fade the white flash on the hitlag clock.
+function Impact.clashPose(s,actor)
+  local slide,f=actor.knockback,s.hitFeedback
+  if not (slide and slide.clashCast and slide.remaining==slide.duration
+      and s.hitLag>0 and f and f.clash) then return actor,0 end
+  local flash=math.min(.82,math.max(0,1-1.4*f.age/f.duration))
+  return setmetatable({attack=slide.clashCast},{__index=actor}),flash
+end
+
 function Impact.pose(actor,now)
   local hit=actor.impact
   if not hit then return 0,0,0 end

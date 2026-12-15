@@ -570,7 +570,8 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
           g.pop()
           if phase>=1 then return end
         end
-        local clip,age,loop,dir=kernel.poses.select(actor,lib,clips)
+        local pose,clashFlash=impact.clashPose(s,actor)
+        local clip,age,loop,dir=kernel.poses.select(pose,lib,clips)
         if s.safari and s.safari.pilot and actor.id==2 then
           local p=s.safari.pilot
           if p.phase=="pawing" then
@@ -581,7 +582,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if fishingWet then age=s.wildIntro.time end
         local wake=body.wake_clip and clips[body.wake_clip]
         if wake and actor.wokeAt and actor.hp>0 and actor.sleep==0 and actor.hurt==0 and not actor.statuses.stun
-            and not actor.attack and not actor.dodge and not actor.moving then
+            and not pose.attack and not actor.dodge and not actor.moving then
           local elapsed=s.age-actor.wokeAt
           if elapsed<wake.directions[actor.facing+1].duration_ticks*lib.timebase.seconds_per_tick then
             clip,age,loop,dir=wake,elapsed,false,actor.facing
@@ -661,14 +662,15 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
         if size~=1 then g.translate(x,y);g.scale(size,size);g.translate(-x,-y)end
         local roleColor=not material and mistyStats.roleTint(actor)
         if roleColor then tint=math.max(tint,.22+.07*math.sin(w.time*5))end
+        if not material and clashFlash>tint then tint,roleColor=clashFlash,white end
         local previousShader
         if tint>0 then
           previousShader=g.getShader()
           kernel.combat_feedback.tintAmount(material and transfer.ink or roleColor or white,tint)
         end
-        local offsetScale=kernel.poses.bodyOffsetScale(actor,lib,clip,dir or actor.facing)
+        local offsetScale=kernel.poses.bodyOffsetScale(pose,lib,clip,dir or actor.facing)
         local fitX,fitY=0,0
-        if not material then fitX,fitY=spriteFitting.offset(w,actor,clip,dir or actor.facing,age)end
+        if not material then fitX,fitY=spriteFitting.offset(w,pose,clip,dir or actor.facing,age)end
         local fade=actor.tTrickFade;local fraction=fade and math.max(0,math.min(1,fade.remaining/.18))or 0
         if fade then drawClip(clip,dir or actor.facing,age,x+fade.x-actor.x,y+fade.y-actor.y,loop,alpha*fraction,offsetScale,actor.shiny,actor.unownForm)end
         local frame,px,py,drawnClip=drawClip(clip,dir or actor.facing,age,x+dx+fitX,y+dy+fitY,loop,(dodging and .35 or 1)*alpha*(1-phase)*(1-fraction),offsetScale,actor.shiny,actor.unownForm,actor.icePlate and not material and (1-tint))

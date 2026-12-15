@@ -939,7 +939,7 @@ function M.step(world,dt,inputs)
  for i,a in ipairs(world.actors)do for j=i+1,#world.actors do local b=world.actors[j]
   if a.hp>0 and b.hp>0 and not a.withdrawn and not b.withdrawn and not passingThrough(world,a,b) then separateFootprints(world,a,b)end
  end end
- local strikes
+ local strikes,windups
  for _,a in ipairs(world.actors)do
   local attack=a.attack
   if attack and a.hp>0 then
@@ -1001,7 +1001,9 @@ function M.step(world,dt,inputs)
      attack.shots=attack.shots+1
     end
    end
-   if a.attack==attack and not world.winner and elapsed>=0 and (tune.kind=='melee' or tune.kind=='beam')and not tune.channel and not (tune.cone_degrees or tune.stream_seconds)then
+   local contactMove=a.attack==attack and not world.winner and (tune.kind=='melee' or tune.kind=='beam') and not (tune.channel or tune.cone_degrees or tune.stream_seconds)
+   local clashable=world.clashStrikes and tune.kind=='melee' and count==1 and not tune.no_damage
+   if contactMove and elapsed>=0 then
     if lungeDistance and elapsed-dt<lungeSeconds then
      local used=math.max(0,math.min(elapsed,lungeSeconds)-math.max(0,elapsed-dt))
      local travel=lungeDistance/lungeSeconds*used
@@ -1018,12 +1020,18 @@ function M.step(world,dt,inputs)
      if world.observeMelee then world.observeMelee(a,attack) end
      if not (world.customMelee and world.customMelee(a,attack,recipe)) and not attack.spentContact then
       -- Resolve active strikes together, after both fighters have lunged.
-      if world.clashStrikes and tune.kind=='melee' and count==1 and not tune.no_damage then
+      if clashable then
        strikes=strikes or {}
        strikes[#strikes+1]={actor=a,cast=attack,recipe=recipe,tune=tune}
       else melee(world,a,attack,recipe) end
      end
     end
+   elseif contactMove and clashable and world.clashGrace and not attack.released and not attack.spentContact
+       and -elapsed<=world.clashGrace*(attack.startupRate or 1)+1e-9 then
+    -- Compare in combat time, including accelerated startup. Keep windups
+    -- separate so they cannot lunge, trigger release hooks or deal damage.
+    windups=windups or {}
+    windups[#windups+1]={actor=a,cast=attack,recipe=recipe,tune=tune}
    end
    local endsAt=math.max(attack.bodyEnd or 0,attack.release+(count-1)*interval+math.max(active,tune.lunge_seconds or 0)+tune.recovery)
    if tune.lunge_return_seconds and a.attack==attack and not world.winner then
@@ -1048,7 +1056,7 @@ function M.step(world,dt,inputs)
   end
  end
  if strikes then
-  if #strikes>1 then world.clashStrikes(strikes) end
+  if #strikes>1 or windups then world.clashStrikes(strikes,windups) end
   for _,strike in ipairs(strikes)do
    local a=strike.actor
    if a.hp>0 and a.attack==strike.cast and not world.winner then melee(world,a,strike.cast,strike.recipe) end
