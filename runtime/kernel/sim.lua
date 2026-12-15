@@ -718,8 +718,6 @@ function M.hit(world,owner,target,recipe,x,y,attack,shot,hitDX,hitDY,contact)
  return true
 end
 local function melee(world,a,attack,recipe)
- if world.observeMelee then world.observeMelee(a,attack) end
- if world.customMelee and world.customMelee(a,attack,recipe) then return end
  local d={attack.dx,attack.dy};local p=B.config(recipe)
  local reach=attack.contactReach or p.range
  if attack.spentContact then return end
@@ -824,6 +822,82 @@ function M.stepControl(world,a,input,dt)
   end
  end
 end
+-- Compute steering once. Interceptions and ordinary impacts share the same sweep.
+local function flight(world,p,tune,dt)
+ local committed = tune.revision == 'shock_wave' and p.age >= .35
+ if committed then p.speed = 180 end
+ local guided=M.guidedTarget(world,p)
+ if (guided or tune.turn_degrees and not committed) and not p.grounded and not p.returnLeg then
+  local target=guided or p.returnTarget or M.target(world,p.caster or world.actors[p.owner])
+  local point=not guided and p.tFollowPoint
+  if point or target and M.castCanHit(target,p.attack and p.attack.id) and B.trackable(target) then
+   local aim=point or target.substitute or target
+   local tx,ty=aim.x+(point and 0 or aim.hurtX),aim.y+(point and 0 or aim.hurtY)
+   local rate=math.max(tune.turn_degrees or 0,guided and 100 or 0)
+   p.dx,p.dy=Shapes.turn(p.dx,p.dy,tx-p.x,ty-p.y,math.rad(rate)*dt)
+   p.facing=M.facing(p.dx,p.dy)
+  end
+ end
+ local reach=p.range or tune.range
+ local travel=p.grounded and 0 or math.min((p.speed or tune.speed)*dt,reach-p.distance)
+ local dx,dy=p.dx*travel,p.dy*travel
+ if p.curvature then
+  -- Constant sideways acceleration at fixed speed. Sweep the midpoint
+  -- heading for this step and carry the final heading into the next one.
+  local turn=p.curvature*travel
+  dx,dy=Shapes.rotate(dx,dy,turn*.5)
+  p.dx,p.dy=Shapes.rotate(p.dx,p.dy,turn)
+  p.facing=M.facing(p.dx,p.dy)
+ end
+ return dx,dy,travel,reach
+end
+
+local function shotContact(world,p,recipe,tune,dx,dy,groundOffset,preview)
+ -- Terrain stops the center ray. Pokémon contact uses the full shot radius.
+ local hitTime,obstacle,victim
+ if not tune.through_walls then hitTime,obstacle=M.wallTime(world,p.x,p.y,dx,dy,0,groundOffset)end
+ for _,target in ipairs(world.actors)do
+  if target.id~=p.owner and M.castCanHit(target,p.attack and p.attack.id) and target.hp>0 and not target.withdrawn and B.phaseAmount(target)<1 and not (p.legHits and p.legHits[target]) then
+   local t=M.circleSweep(p.x,p.y,dx,dy,target.x+target.hurtX,target.y+target.hurtY,(p.radius or tune.radius)+target.hurtRadius)
+   if t and(not hitTime or t<hitTime)then
+    if M.dodgeInvulnerable(world,target)then
+     if not preview and world.onDodgeEvade then world.onDodgeEvade(target,p.caster or world.actors[p.owner],recipe,p.attack)end
+    else hitTime=t;victim=target end
+   end
+  end
+ end
+ local decoy
+ for _,actor in ipairs(world.actors) do
+  local sub=actor.substitute
+  if sub and actor.id~=p.owner and M.castCanHit(actor,p.attack and p.attack.id) and actor.hp>0 and not actor.withdrawn and not (p.legHits and p.legHits[sub]) then
+   local t=M.circleSweep(p.x,p.y,dx,dy,sub.x+sub.hurtX,sub.y+sub.hurtY,(p.radius or tune.radius)+sub.hurtRadius)
+   if t and (not hitTime or t<hitTime or victim and t==hitTime) then hitTime,decoy,victim=t,sub,nil end
+  end
+ end
+ return hitTime,obstacle,victim,decoy
+end
+
+-- Only build paths when shots from different owners are in flight.
+local function interceptions(world,dt)
+ if not world.clashShots or #world.projectiles<2 then return end
+ local first=world.projectiles[1].owner
+ local paths
+ for _,p in ipairs(world.projectiles)do
+  if p.owner~=first then paths={};break end
+ end
+ if not paths then return end
+ for _,p in ipairs(world.projectiles)do
+  if not p.grounded and not p.ended and not p.pWave then
+   local recipe=world.library.moves[p.key]
+   local tune=B.config(recipe)
+   local dx,dy,travel,reach=flight(world,p,tune,dt)
+   paths[p]={dx=dx,dy=dy,travel=travel,reach=reach,recipe=recipe,tune=tune,offset=M.projectileGroundOffset(world,p)}
+  end
+ end
+ world.clashShots(paths,shotContact)
+ return paths
+end
+
 function M.step(world,dt,inputs)
  world.stepInputs=inputs -- Instantaneous shoves use the defender's input from this tick.
  -- Resolve group hits as one simulation tick, so an area attack cannot end
@@ -865,6 +939,7 @@ function M.step(world,dt,inputs)
  for i,a in ipairs(world.actors)do for j=i+1,#world.actors do local b=world.actors[j]
   if a.hp>0 and b.hp>0 and not a.withdrawn and not b.withdrawn and not passingThrough(world,a,b) then separateFootprints(world,a,b)end
  end end
+ local strikes
  for _,a in ipairs(world.actors)do
   local attack=a.attack
   if attack and a.hp>0 then
@@ -940,7 +1015,14 @@ function M.step(world,dt,inputs)
     local pulse=math.floor(elapsed/interval)
     if pulse<count and elapsed-pulse*interval<active then
      if attack.pulse~=pulse then attack.pulse=pulse;attack.hit={};attack.spentContact=nil end
-     melee(world,a,attack,recipe)
+     if world.observeMelee then world.observeMelee(a,attack) end
+     if not (world.customMelee and world.customMelee(a,attack,recipe)) and not attack.spentContact then
+      -- Resolve active strikes together, after both fighters have lunged.
+      if world.clashStrikes and tune.kind=='melee' and count==1 and not tune.no_damage then
+       strikes=strikes or {}
+       strikes[#strikes+1]={actor=a,cast=attack,recipe=recipe,tune=tune}
+      else melee(world,a,attack,recipe) end
+     end
     end
    end
    local endsAt=math.max(attack.bodyEnd or 0,attack.release+(count-1)*interval+math.max(active,tune.lunge_seconds or 0)+tune.recovery)
@@ -965,9 +1047,17 @@ function M.step(world,dt,inputs)
    end
   end
  end
+ if strikes then
+  if #strikes>1 then world.clashStrikes(strikes) end
+  for _,strike in ipairs(strikes)do
+   local a=strike.actor
+   if a.hp>0 and a.attack==strike.cast and not world.winner then melee(world,a,strike.cast,strike.recipe) end
+  end
+ end
  if world.stepRevisions then world.stepRevisions(dt) end
  if world.stepVines then world.stepVines(dt) end
  if world.stepElectric then world.stepElectric(dt) end
+ local paths=interceptions(world,dt)
  for i=#world.projectiles,1,-1 do
   local p=world.projectiles[i];local recipe=world.library.moves[p.key];local tune=B.config(recipe)
   local handled,finished
@@ -975,54 +1065,13 @@ function M.step(world,dt,inputs)
   if handled then
    if finished then table.remove(world.projectiles,i)end
   else
-  local committed = tune.revision == 'shock_wave' and p.age >= .35
-  if committed then p.speed = 180 end
-  local guided=M.guidedTarget(world,p)
-  if (guided or tune.turn_degrees and not committed) and not p.grounded and not p.returnLeg then
-   local target=guided or p.returnTarget or M.target(world,p.caster or world.actors[p.owner])
-   local point=not guided and p.tFollowPoint
-   if point or target and M.castCanHit(target,p.attack and p.attack.id) and B.trackable(target) then
-    local aim=point or target.substitute or target
-    local tx,ty=aim.x+(point and 0 or aim.hurtX),aim.y+(point and 0 or aim.hurtY)
-    local rate=math.max(tune.turn_degrees or 0,guided and 100 or 0)
-    p.dx,p.dy=Shapes.turn(p.dx,p.dy,tx-p.x,ty-p.y,math.rad(rate)*dt)
-    p.facing=M.facing(p.dx,p.dy)
-   end
-  end
-  local reach=p.range or tune.range
-  local travel=p.grounded and 0 or math.min((p.speed or tune.speed)*dt,reach-p.distance)
-  local dx,dy=p.dx*travel,p.dy*travel
-  if p.curvature then
-   -- Constant sideways acceleration at fixed speed. Sweep the midpoint
-   -- heading for this step and carry the final heading into the next one.
-   local turn=p.curvature*travel
-   dx,dy=Shapes.rotate(dx,dy,turn*.5)
-   p.dx,p.dy=Shapes.rotate(p.dx,p.dy,turn)
-   p.facing=M.facing(p.dx,p.dy)
-  end
+  local path=paths and paths[p]
+  local dx,dy,travel,reach
+  if path then dx,dy,travel,reach=path.dx,path.dy,path.travel,path.reach
+  else dx,dy,travel,reach=flight(world,p,tune,dt) end
   local groundOffset=M.projectileGroundOffset(world,p)
   if tune.suction_radius then pullIntoGust(world,p,tune,dt,groundOffset) end
-  -- Terrain stops the center ray. Pokémon contact uses the full shot radius.
-  local hitTime,obstacle,victim
-  if not tune.through_walls then hitTime,obstacle=M.wallTime(world,p.x,p.y,dx,dy,0,groundOffset)end
-  for _,target in ipairs(world.actors)do
-   if target.id~=p.owner and M.castCanHit(target,p.attack and p.attack.id) and target.hp>0 and not target.withdrawn and B.phaseAmount(target)<1 and not (p.legHits and p.legHits[target]) then
-    local t=M.circleSweep(p.x,p.y,dx,dy,target.x+target.hurtX,target.y+target.hurtY,(p.radius or tune.radius)+target.hurtRadius)
-    if t and(not hitTime or t<hitTime)then
-     if M.dodgeInvulnerable(world,target)then
-      if world.onDodgeEvade then world.onDodgeEvade(target,p.caster or world.actors[p.owner],recipe,p.attack)end
-     else hitTime=t;victim=target end
-    end
-   end
-  end
-  local decoy
-  for _,actor in ipairs(world.actors) do
-   local sub=actor.substitute
-   if sub and actor.id~=p.owner and M.castCanHit(actor,p.attack and p.attack.id) and actor.hp>0 and not actor.withdrawn and not (p.legHits and p.legHits[sub]) then
-    local t=M.circleSweep(p.x,p.y,dx,dy,sub.x+sub.hurtX,sub.y+sub.hurtY,(p.radius or tune.radius)+sub.hurtRadius)
-    if t and (not hitTime or t<hitTime or victim and t==hitTime) then hitTime,decoy,victim=t,sub,nil end
-   end
-  end
+  local hitTime,obstacle,victim,decoy=shotContact(world,p,recipe,tune,dx,dy,groundOffset)
   if p.onTravel and travel>0 then
    local fraction=hitTime or 1
    p:onTravel(dx*fraction,dy*fraction,travel*fraction,reach,groundOffset)

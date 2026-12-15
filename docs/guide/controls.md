@@ -100,7 +100,9 @@ Use the left stick or D-pad to navigate the title menu, the Start menu and the C
 
 LT and RT leave game speed alone on foot by default. You can assign speed controls to the triggers in the bindings menu.
 
-Practice requires a healthy, visible lead follower and room to deploy. Try your four moves against the ground or cover, then press X again. Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)
+Practice requires a healthy, visible lead follower and room to deploy. While you control your Pokémon, its species and [Speed stat](battle.md#does-speed-matter) set the same walking pace as in battle. Try your four moves against the ground or cover, then press X again. The camera pans back to Red while your Pokémon runs to its follower position. If the path is blocked, it fades back into place.
+
+Practice uses a copy of the lead. Red handles doors, dialogue and item use. With the Cascade Badge, a follower using Cut can actually clear a nearby Cut tree. [Practice](../../runtime/mod/field_practice.lua) · [Flight guide](travel.md)
 
 ## In a field battle
 
@@ -117,6 +119,8 @@ Practice requires a healthy, visible lead follower and room to deploy. Try your 
 | Flee a wild encounter | Hold Back (View) for 1 s | Hold R for 1 s |
 | Advance a battle message | A | Space, Enter or left click |
 
+**Running away.** Hold Back (View or Select) or R for one second to leave a wild encounter. Ordinary trainer battles require you to finish the fight.
+
 **Aiming.** You start locked to a target. Manual aim temporarily overrides that direction. The gold bracket at your Pokémon’s feet shows where you are aiming. A locked target can still move away before a committed attack lands. Cycle targets before throwing a ball in a group.
 
 **Reading the HUD.** The four quadrants show which moves are equipped and which are ready. A dim move can be cooling down, disabled or too expensive. The underline shows cooldown or charge. The badge by each nameplate identifies its [passive](passives.md). A yellow trainer arrow helps you find Red. Beyond 25 tiles from him, you must come closer before using a Bag item or voluntarily switching.
@@ -127,7 +131,7 @@ Practice requires a healthy, visible lead follower and room to deploy. Try your 
 
 ## Known Moves
 
-Open the lead’s moves with LB or M, or select **Summary → Known Moves** for another Pokémon. The first four rows are your equipped slots. Highlight any known move and press the bumper, trigger, or number for its destination. The confirm menu also offers **Assign to Slot** and **View Details**. Moving an equipped move frees its previous slot. Back leaves the menu one level at a time.
+Open the lead’s moves with LB or M, or select **Summary → Known Moves** for another Pokémon. The first four rows are your equipped slots. Red arrows show when more rows are available above or below. Press or hold Up or Down to scroll, or click an arrow to reveal the next row. Highlight any known move and press the bumper, trigger, or number for its destination. The confirm menu also offers **Assign to Slot** and **View Details**. Moving an equipped move frees its previous slot. Back leaves the menu one level at a time.
 
 When a Pokémon learns a move, you can decline immediate assignment and equip it later. Taught moves and input assignments follow the individual into PC storage. Replacing a native PP move is a separate decision. During a forced replacement you can inspect the list before choosing the next fighter. [Move list and detail screen](../../runtime/mod/summary_moves.lua) · [Learning and loadouts](../../runtime/mod/loadout.lua)
 

@@ -266,73 +266,11 @@ function Ground.teleportLanding(stage,world,actor,foe,sim,camera,random)
   return actor.x,actor.y
 end
 
--- A survivor can be standing on the next Pokémon's send-out spot.
-function Ground.placeReplacement(stage,world,actor,other,sim,front)
-  local columns,rows=stage.columns,stage.rows
-  local function fits(x,y)
-    if not stage.passable[math.floor(y/cell)*columns+math.floor(x/cell)]then return false end
-    if x<actor.r or y<actor.r or x>world.w-actor.r or y>world.h-actor.r then return false end
-    if sim.rockTime(world,x,y,0,0,actor.r)then return false end
-    for _,other in ipairs(world.actors)do
-      if other~=actor and other.hp>0 and not other.withdrawn and (x-other.x)^2+(y-other.y)^2<(actor.r+other.r+2)^2 then return false end
-    end
-    if sim.wallTime(world,x,y,0,0,actor.r) then return false end
-    for _,body in ipairs(world.solidBodies) do
-      if (x-body.x)^2+(y-body.y)^2<(actor.r+body.r)^2 then return false end
-    end
-    return true
-  end
-  local goalX,goalY=actor.x,actor.y
-  if front then goalX,goalY=front.x+front.dx*front.gap,front.y+front.dy*front.gap end
-  local best,bx,by=math.huge,nil,nil
-  local function consider(x,y)
-    local score=(x-goalX)^2+(y-goalY)^2
-    if front then
-      local dx,dy=x-front.x,y-front.y
-      if dx*front.dx+dy*front.dy<0 then score=score+64^2 end
-      local shortfall=math.max(0,front.gap-math.sqrt(dx*dx+dy*dy))
-      score=score+4*shortfall^2
-    end
-    if score>=best or not fits(x,y) then return end
-    if front then
-      -- A legal landing circle can still be wedged in a pocket. Prefer
-      -- two clear, body-width paths out; one exit suffices in narrow rooms.
-      local exits=0
-      for _,dir in ipairs(neighbors) do
-        local dx,dy=dir[1]*cell,dir[2]*cell
-        if fits(x+dx,y+dy) and not Ground.walkBlocked(world,x,y,dx,dy,actor.r,sim) then
-          exits=exits+1
-          if exits==2 then break end
-        end
-      end
-      if exits==0 then score=score+world.w^2+world.h^2
-      elseif exits==1 then score=score+32^2 end
-    end
-    if score<best then best,bx,by=score,x,y end
-  end
-  consider(goalX,goalY)
-  if best~=0 then
-    for id=0,rows*columns-1 do
-      if stage.passable[id] then consider((id%columns+.5)*cell,(math.floor(id/columns)+.5)*cell) end
-    end
-  end
-  -- Two adjacent clear tiles can fit a large body between their centers.
-  if not bx then
-    for id in pairs(stage.passable) do
-      local x,y=(id%columns+.5)*cell,(math.floor(id/columns)+.5)*cell
-      consider(x+cell/2,y);consider(x,y+cell/2);consider(x+cell/2,y+cell/2)
-    end
-  end
-  if not bx then return false end
-  actor.x,actor.y=bx,by
-  return true
-end
-
--- Walk outward from the player's active Pokémon through adjacent cells.
+-- Walk from the surviving fighter (or the opening trainer) through adjacent cells.
 -- Validate the entire walk with both bodies' clearance, not just the landing
 -- tile. Bound detours so a visible pocket beyond a wall cannot win by distance.
-local function walkToWild(stage,world,actor,sim,radius,stride,rankLanding)
-  local player=world.actors[1]
+local function walkToSpawn(stage,world,actor,sim,radius,stride,rankLanding,origin)
+  local player=origin or world.actors[1]
   local columns,rows=stage.columns,stage.rows
   local step=stride or cell
   local mid=step==cell and .5 or 0
@@ -347,26 +285,28 @@ local function walkToWild(stage,world,actor,sim,radius,stride,rankLanding)
     local node=queue[i];i=i+1
     local distance=math.sqrt((node.x-player.x)^2+(node.y-player.y)^2)
     local free=distance>=player.r+actor.r+4
-    for _,other in ipairs(world.actors)do
-      if other~=actor and other.hp>0 and not other.withdrawn and
-          (node.x-other.x)^2+(node.y-other.y)^2<(actor.r+other.r+8)^2 then free=false end
-    end
-    for _,body in ipairs(world.solidBodies or {})do
-      if body.trainerCrossing and (node.x-body.x)^2+(node.y-body.y)^2<(actor.r+body.r+2)^2 then free=false end
-    end
-    -- A larger opponent may wait outside a passage only the lead fits through.
-    -- In that case verify its own landing footprint and at least one usable exit.
-    if free and radius<actor.r then
-      free=false
-      for _,dir in ipairs(neighbors)do
-        if tileAt(node.x+dir[1]*step,node.y+dir[2]*step)
-            and not Ground.walkBlocked(world,node.x,node.y,dir[1]*step,dir[2]*step,actor.r,sim) then
-          free=true;break
+    if not origin then
+      for _,other in ipairs(world.actors)do
+        if other~=actor and other.hp>0 and not other.withdrawn and
+            (node.x-other.x)^2+(node.y-other.y)^2<(actor.r+other.r+8)^2 then free=false end
+      end
+      for _,body in ipairs(world.solidBodies or {})do
+        if body.trainerCrossing and (node.x-body.x)^2+(node.y-body.y)^2<(actor.r+body.r+2)^2 then free=false end
+      end
+      -- A larger opponent may wait outside a passage only the lead fits through.
+      -- In that case verify its own landing footprint and at least one usable exit.
+      if free and radius<actor.r then
+        free=false
+        for _,dir in ipairs(neighbors)do
+          if tileAt(node.x+dir[1]*step,node.y+dir[2]*step)
+              and not Ground.walkBlocked(world,node.x,node.y,dir[1]*step,dir[2]*step,actor.r,sim) then
+            free=true;break
+          end
         end
       end
     end
     if free and rankLanding then
-      local score=rankLanding(node.x,node.y)
+      local score=rankLanding(node.x,node.y,step)
       if score and (not preferredDistance or score<preferredDistance) then
         preferred,preferredDistance=node,score
       end
@@ -382,7 +322,8 @@ local function walkToWild(stage,world,actor,sim,radius,stride,rankLanding)
         node.distance=distance;fallback=node
       end
     end
-    if node.steps*step<9*cell then
+    -- Keep trainer replacements nearby even on stages spanning several maps.
+    if node.steps*step<9*cell or origin and not preferred then
       for _,dir in ipairs(neighbors)do
         local id=adjacent(node.id,dir,gridWidth,gridHeight)
         if id and not seen[id]then
@@ -403,12 +344,91 @@ local function walkToWild(stage,world,actor,sim,radius,stride,rankLanding)
   return true
 end
 
+-- A survivor can be standing on the next Pokémon's send-out spot.
+function Ground.placeReplacement(stage,world,actor,other,sim,front,origin)
+  local columns,rows=stage.columns,stage.rows
+  local function fits(x,y)
+    if not stage.passable[math.floor(y/cell)*columns+math.floor(x/cell)]then return false end
+    if x<actor.r or y<actor.r or x>world.w-actor.r or y>world.h-actor.r then return false end
+    if sim.rockTime(world,x,y,0,0,actor.r)then return false end
+    for _,other in ipairs(world.actors)do
+      if other~=actor and other.hp>0 and not other.withdrawn and (x-other.x)^2+(y-other.y)^2<(actor.r+other.r+2)^2 then return false end
+    end
+    if sim.wallTime(world,x,y,0,0,actor.r) then return false end
+    for _,body in ipairs(world.solidBodies) do
+      if (x-body.x)^2+(y-body.y)^2<(actor.r+body.r)^2 then return false end
+    end
+    return true
+  end
+  local goalX,goalY=actor.x,actor.y
+  if front then goalX,goalY=front.x+front.dx*front.gap,front.y+front.dy*front.gap end
+  local best,bx,by=math.huge,nil,nil
+  local function rank(x,y,stride)
+    local score=(x-goalX)^2+(y-goalY)^2
+    if front then
+      local dx,dy=x-front.x,y-front.y
+      if dx*front.dx+dy*front.dy<0 then score=score+64^2 end
+      local shortfall=math.max(0,front.gap-math.sqrt(dx*dx+dy*dy))
+      score=score+4*shortfall^2
+    end
+    if score>=best or not fits(x,y) then return end
+    if front then
+      -- A legal landing circle can still be wedged in a pocket. Prefer
+      -- two clear, body-width paths out; one exit suffices in narrow rooms.
+      local exits=0
+      for _,dir in ipairs(neighbors) do
+        local dx,dy=dir[1]*(stride or cell),dir[2]*(stride or cell)
+        if fits(x+dx,y+dy) and not Ground.walkBlocked(world,x,y,dx,dy,actor.r,sim) then
+          exits=exits+1
+          if exits==2 then break end
+        end
+      end
+      if exits==0 then return
+      elseif exits==1 then score=score+32^2 end
+    end
+    return score
+  end
+  if origin then
+    -- A landing with several exits can still be inside a fenced enclosure.
+    -- Certify a path the surviving fighter can walk before ranking any spot.
+    if rank(goalX,goalY)==0 and not Ground.walkBlocked(world,origin.x,origin.y,
+        goalX-origin.x,goalY-origin.y,origin.r,sim) then
+      actor.x,actor.y=goalX,goalY
+      actor.spawnPathRadius=origin.r
+      actor.spawnPath={{x=origin.x,y=origin.y},{x=goalX,y=goalY}}
+      return true
+    end
+    return walkToSpawn(stage,world,actor,sim,origin.r,cell,rank,origin)
+        or walkToSpawn(stage,world,actor,sim,origin.r,cell/2,rank,origin)
+  end
+  local function consider(x,y)
+    local score=rank(x,y)
+    if score and score<best then best,bx,by=score,x,y end
+  end
+  consider(goalX,goalY)
+  if best~=0 then
+    for id=0,rows*columns-1 do
+      if stage.passable[id] then consider((id%columns+.5)*cell,(math.floor(id/columns)+.5)*cell) end
+    end
+  end
+  -- Two adjacent clear tiles can fit a large body between their centers.
+  if not bx then
+    for id in pairs(stage.passable) do
+      local x,y=(id%columns+.5)*cell,(math.floor(id/columns)+.5)*cell
+      consider(x+cell/2,y);consider(x,y+cell/2);consider(x+cell/2,y+cell/2)
+    end
+  end
+  if not bx then return false end
+  actor.x,actor.y=bx,by
+  return true
+end
+
 local function placeReachableWild(stage,world,actor,sim,rankLanding)
   local leadRadius=world.actors[1].r
-  if walkToWild(stage,world,actor,sim,math.max(leadRadius,actor.r),cell,rankLanding) then return true end
-  if actor.r>leadRadius and walkToWild(stage,world,actor,sim,leadRadius,cell,rankLanding) then return true end
+  if walkToSpawn(stage,world,actor,sim,math.max(leadRadius,actor.r),cell,rankLanding) then return true end
+  if actor.r>leadRadius and walkToSpawn(stage,world,actor,sim,leadRadius,cell,rankLanding) then return true end
   -- Narrow shorelines and rock shelves can have a clear lane half a tile off center.
-  return walkToWild(stage,world,actor,sim,leadRadius,cell/2,rankLanding)
+  return walkToSpawn(stage,world,actor,sim,leadRadius,cell/2,rankLanding)
 end
 
 function Ground.placeWild(stage,world,actor,sim,hook,preferredLanding)
@@ -570,7 +590,8 @@ function Ground.placeSendOut(stage,world,actor,trainer,other,sim)
   if dx==0 and dy==0 then dx,dy=0,1 end
   local baseRadius=world.rules.actor_defaults.ground_radius
   local gap=math.max(24,trainer.r+actor.r+6)+32*math.max(0,actor.r/baseRadius-1)
-  return Ground.placeReplacement(stage,world,actor,other,sim,{x=trainer.x,y=trainer.y,dx=dx,dy=dy,gap=gap})
+  local origin=other==stage.rival and trainer or other
+  return Ground.placeReplacement(stage,world,actor,other,sim,{x=trainer.x,y=trainer.y,dx=dx,dy=dy,gap=gap},origin)
 end
 
 local function revealBarrier(wall,world,actor)

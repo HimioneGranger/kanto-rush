@@ -453,6 +453,7 @@ return function(kernel,ground,Terrain)
   -- Projectile and move hooks
   local function groundPoint(w,p) return p.x,p.y+S.projectileGroundOffset(w,p) end
   function G:projectileEnded(p,recipe,reason,victim)
+    if reason=="clash" then return end
     local w=self.w
     local t=moveType(recipe)
     local x,y=groundPoint(w,p)
@@ -476,13 +477,13 @@ return function(kernel,ground,Terrain)
       else
         self:depositSludge(x,y,name=="ACID" and 8 or 12,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id)
       end
-    elseif t=="WATER" and reason~="clash" then
+    elseif t=="WATER" then
       self:wet(x,y,wetRadius[moveName(recipe)] or 8)
-    elseif t=="FIRE" and name~="FLAMETHROWER" and reason~="clash" and reason~="extinguished" then
+    elseif t=="FIRE" and name~="FLAMETHROWER" and reason~="extinguished" then
       self:heat(x,y,5,owner,p.attack and p.attack.id,ignition[name] or T.defaultIgnition,p)
-    elseif t=="ICE" and reason~="clash" then
+    elseif t=="ICE" then
       self:freeze(x,y,10)
-    elseif t=="ELECTRIC" and reason~="contact" and reason~="clash" then
+    elseif t=="ELECTRIC" and reason~="contact" then
       self:conduct(x,y,p.caster or w.actors[p.owner],nil,p.attack and p.attack.id,p.key)
     end
   end
@@ -555,7 +556,7 @@ return function(kernel,ground,Terrain)
     S.endProjectile(w,p,recipe,reason)
     table.remove(w.projectiles,i)
   end
-  -- Grounded embers and projectile clashes.
+  -- Grounded embers and web clearing.
   function G:projectiles()
     local w=self.w
     for i=#w.projectiles,1,-1 do
@@ -580,43 +581,14 @@ return function(kernel,ground,Terrain)
         end
       end
     end
-    -- Opposing shots meet on the ground plane.
-    local list=w.projectiles
-    local n=#list
-    if n<2 then return end
-    local dead={}
-    for a=1,n-1 do
-      local p=list[a]
-      if not dead[p] and not p.grounded then
-        local tp=moveType(w.library.moves[p.key])
-        for b=a+1,n do
-          local q=list[b]
-          if not dead[q] and not q.grounded and q.owner~=p.owner then
-            local tq=moveType(w.library.moves[q.key])
-            local pair=tp..":"..tq
-            local rule=U.clash[pair]
-            if rule then
-              local px,py=groundPoint(w,p);local qx,qy=groundPoint(w,q)
-              local reach=(p.radius or S.config(w.library.moves[p.key]).radius or 3)+(q.radius or S.config(w.library.moves[q.key]).radius or 3)+T.clashPadding
-              if (px-qx)^2+(py-qy)^2<=reach*reach then
-                local mx,my=(px+qx)/2,(py+qy)/2
-                if rule.first then dead[p]=true end
-                if rule.second then dead[q]=true end
-                if rule.effect=="steam" then self:steam(mx,my,4)
-                elseif rule.effect=="ice" then
-                  -- The intercepted Water shot supplies the water even over
-                  -- dry ground; freeze it before the shot's end callback.
-                  self:wet(mx,my,6);self:freeze(mx,my,6);self:steam(mx,my,1)
-                elseif rule.effect=="ash" and self.onAsh then self.onAsh(mx,my) end
-                if self.onClash then self.onClash(mx,my,tp,tq) end
-                if dead[p] then break end
-              end
-            end
-          end
-        end
-      end
-    end
-    for i=#list,1,-1 do if dead[list[i]] then endProjectile(w,i,list[i],"clash") end end
+  end
+
+  function G:clashEffect(x,y,effect)
+    if effect=="steam" then self:steam(x,y,4)
+    elseif effect=="ice" then
+      -- The intercepted Water shot supplies water even over dry ground.
+      self:wet(x,y,6);self:freeze(x,y,6);self:steam(x,y,1)
+    elseif effect=="ash" and self.onAsh then self.onAsh(x,y) end
   end
   -- first/second: which of (type A, type B) is destroyed.
   U.clash={

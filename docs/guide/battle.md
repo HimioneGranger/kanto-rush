@@ -9,6 +9,37 @@
 3. Watch the opponent begin an attack. Step to the side of its path or dodge with A / Space. Leave **10 stamina** for a dodge. While a move is cooling down you can reposition or use another ready move.
 4. After the battle, open the lead’s **Known Moves** with LB or M. Highlight a move to read it or put it on an input. Press X on an open stretch of the overworld to try your follower’s moves. Press X again to return to Red. [Controls and settings](controls.md)
 
+## Does Speed matter?
+
+**Speed sets your Pokémon’s walking pace in battle and when you [control your follower with X](controls.md#on-foot).** Each species has a natural pace determined by its base Speed. The Speed on your Pokémon’s summary determines where it falls between 75% and 150% of that pace. Early Speed gains make the biggest difference. At level 25, Rapidash covers about three tiles for every two Slowpoke walks.
+
+Opponents use the same rule. If a Pokémon levels up or evolves between opponents, its pace updates before fighting resumes. Speed leaves attack startup, shot speed, cooldowns, dodges, stamina recovery and escape time unchanged.
+
+Here’s how many tiles each Pokémon walks in one second at full stick tilt on clear ground. These examples use a neutral nature, 15 Speed IVs, no EVs and no bonuses. You can try these levels in the [Combat Lab](combat-lab.md), even below the usual evolution level.
+
+| Pokémon | Lv. 1 | Lv. 10 | Lv. 25 | Lv. 50 | Lv. 100 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Slowpoke | 1.50 | 1.99 | 2.43 | 2.74 | 3.00 |
+| Wartortle | 2.04 | 2.73 | 3.29 | 3.73 | 4.08 |
+| Charmander | 2.10 | 2.80 | 3.39 | 3.84 | 4.20 |
+| Pikachu | 2.27 | 3.04 | 3.67 | 4.16 | 4.54 |
+| Rapidash | 2.35 | 3.13 | 3.80 | 4.30 | 4.71 |
+| Electrode | 2.50 | 3.34 | 4.04 | 4.58 | 5.00 |
+
+The [walking formula](../../runtime/mod/damage.lua) compares your Pokémon’s Speed with the level 1 and level 100 Speed stats for its species using the example settings above. A Speed-boosting nature or training can help it reach the ceiling early. Terrain, [Fleet](passives.md#passive-fleet) and other movement effects apply afterward.
+
+The [Thunder Badge](travel.md#badges-and-field-moves) adds 10% to your Pokémon’s walking pace in story battles and follower practice. In battle, [X Speed](items.md#using-the-battle-bag) gives a 50% walking boost for 10 seconds. For faster attack startup, try [Quick Claw](items.md) for the holder’s first four move uses. [Field controls](../../runtime/mod/main.lua) · [Movement and timing](../../runtime/kernel/sim.lua)
+
+## Move clashes
+
+Meet a single-hit strike head-on with another active strike, or intercept an airborne shot with a shot of your own. Time it so the attacks touch before either lands. A move still winding up cannot protect you. A swing cannot block a shot.
+
+**Check base power in Known Moves.** If the weaker attack has at least half the stronger attack’s power, both cancel. Scratch (40) can stop Drill Peck (80) exactly at the limit. Tackle (35) loses to Drill Peck, which continues and can still hit. Speed gives no tie-break.
+
+- **Melee.** Aim within 60° of each other. On a tie both fighters recoil up to six pixels, recover for 0.15 seconds and get back **half the stamina they spent**. Cooldowns and the delay before stamina regenerates continue normally. A breakthrough gives no refund.
+- **Shots.** Only the colliding shots are consumed on a tie. The rest of a volley keeps flying. Shots give no stamina refund. [Elemental reactions](terrain.md#projectiles-cover-and-switching) take priority over power.
+- **Exceptions.** Beams, held streams, grabs, multi-hit melee moves, status moves and ground hazards keep their usual behavior. Attacks without a defined base power skip the ordinary power comparison.
+
 ## Why an attack can miss
 
 **Range and direction.** Lock-on points attacks toward a target. A shot takes time to arrive, a rush needs a clear lane, and a short swipe connects only within reach. You can use the right stick or IJKL to aim ahead of a moving target. Cover, movement, a dodge or an evasion effect can defeat an otherwise well-timed attack.

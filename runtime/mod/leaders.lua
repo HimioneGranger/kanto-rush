@@ -69,7 +69,7 @@ function L.tuning(trainerId,trainerClass)
 end
 local additions={
   [414]={{species=75,level=14}},
-  [415]={{species=131,level=21}},
+  [415]={{species=60,level=19}},
   [416]={{species=125,level=22},{species=135,level=23}},
   [417]={{species=47,level=26},{species=103,level=28}},
   [418]={{species=24,level=39},{species=49,level=40}},

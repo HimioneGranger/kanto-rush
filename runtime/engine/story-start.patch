@@ -543,6 +543,20 @@ index a0c3aa0..627b16a 100644
 +    return hours < DAY_EVO_HOUR_BEGIN or hours >= DAY_EVO_HOUR_END
    elseif m == Evolution.EVO_LEVEL then
      return param <= c.level
+diff --git a/src/core/game3/field.lua b/src/core/game3/field.lua
+--- a/src/core/game3/field.lua
++++ b/src/core/game3/field.lua
+@@ -1740,6 +1740,10 @@ function Field.finishSweetScent(payload)
+   if enc then
+     local BattleBridge = lazyReq("src.core.game3.battle_bridge")
++    -- Hand input to the battle layer. Only the native transition takes
++    -- its own field lock, so finish the aroma lock before either starts.
++    Field.unlock()
+     local ok, err = BattleBridge.startWild(Runtime and Runtime._mod, Field._game, enc, {})
+     if ok then return end
++    Field.lock() -- Keep the failure message modal until dismissed.
+     print("[game3/field] sweet scent startWild failed: " .. tostring(err))
+   end
 diff --git a/src/core/game3/link/battle.lua b/src/core/game3/link/battle.lua
 index 4f3c956..c44c3ec 100644
 --- a/src/core/game3/link/battle.lua

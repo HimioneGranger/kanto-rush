@@ -123,6 +123,8 @@ Each guest shares specific slots with a native species. The two split those slot
 
 ## Encounters you trigger
 
+Choose **Sweet Scent** from the party menu on a tile with wild land or water encounters to call a wild Pokémon without walking. Heavy precipitation or fog can prevent it from working. Using [Sweet Scent in battle](moves.md#move-sweet-scent) instead reveals opponents and suppresses evasion.
+
 | Pokémon | Where | How to start or retry |
 |---|---|---|
 | Porygon, Lv. 32 | Power Plant, blinking terminal on the west wall | Bring a healthy battler and one Thunderstone. Confirm to spend it. Another stone powers another attempt. |

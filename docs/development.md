@@ -58,7 +58,7 @@ python play.py --identity kanto-rush-dev verify --encounters
 
 **Story.** The [verification driver](../runtime/verify.lua) starts without a save, selects New Game, answers Oak, walks from the bedroom to Pallet Town, follows Oak to the lab and chooses Charmander. It plays the rival battle with controller inputs, checks that exploration resumes and restarts to verify save selection, quick saves, deletion, the shortened intro, randomized starters and saved wild encounter shuffles.
 
-**Encounters.** The separate `--encounters` run checks the 251-species roster, 256 wild shuffles, habitat report purchases, Pokédex Area maps, Oak’s postgame review and randomized trainer teams.
+**Encounters.** The separate `--encounters` run checks the 251-species roster, 256 wild shuffles, habitat report purchases, Pokédex Area maps, Oak’s postgame review, randomized trainer teams, Known Moves scrolling, follower recall and control after a Sweet Scent encounter. The [battle checks](../tests/battle_rules.lua) exercise Route 6 trainer placement, Speed scaling, melee recovery and refunds, and projectile collisions with other shots and cover.
 
 **Combat data.** [Build a separate combat library](#build-the-combat-library) and [compare its records and pixels](#modify-and-verify-combat) against the installation. See the [original comparison](#verified-against-demo-0330) for the historical baseline.
 

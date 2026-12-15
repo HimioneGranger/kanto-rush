@@ -259,6 +259,16 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
       list[#list+1]=entry
       return entry
     end
+    -- Leave practice attacks, status poses and effects behind during recall.
+    if s.practice and s.returnPan then
+      local a,p=w.actors[1],s.returnPan
+      local runner=p.runner
+      local clip=clips[string.format("body.%03d.%02d",a.species,runner.moving and 0 or 7)]
+      add(runner.x,runner.y,function(x,y)
+        drawClip(clip,runner.facing,p.age*2,x,y,true,runner.alpha,1,a.shiny,a.unownForm)
+      end)
+      return
+    end
     for _,patch in ipairs(w.rosterSpikes or {}) do
       local floor=add(patch.x,patch.y,function(x,y)
         for i=0,2 do
@@ -1118,9 +1128,12 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
     if s.safari and (s.returnPan and s.returnPan.atField or not s.returnPan and s.returnedToField) then return {} end
     local x,y=cinematic.camera(s,width,height,ground)
     s.lastCamera={x=x,y=y,width=width,height=height}
+    local t=math.min(1,s.age/.95)
+    if s.practice and s.returnPan then
+      return {cameraX=x,cameraY=y,cameraBlend=t*t*(3-2*t),collectActors=function(list) actors(s,list) end}
+    end
     local dx,dy=impact.screen(s)
     if s.vfx and s.vfx.enabled then local vx,vy=s.vfx:camera();dx,dy=dx+vx,dy+vy end
-    local t=math.min(1,s.age/.95)
     s.audioCamera={x=x+dx,width=width}
     return confusionView(s,{cameraX=x+dx,cameraY=y+dy,cameraBlend=t*t*(3-2*t),
       worldReach=s.ground.region and s.ground.region.reach,
@@ -1128,6 +1141,7 @@ return function(mod, lib, kernel, ground,items,cinematic,impact,transfer,aimIndi
   end
   function view.hud(s,viewport)
     local p=s.returnPan
+    if s.practice and p then return end
     if p and p.fade then
       local alpha=math.min(1,p.age/.13,(p.duration-p.age)/.13)
       g.push("all");g.origin()

@@ -33,12 +33,12 @@ Graveler gives Brock a third fighter. Leave space to get around a Rock Tomb boul
 
 ## Misty
 
-The added Lapras can cover the pool with rain and ice, then charge Hydro Pump. Against Starmie, a Water type still has to respect Thunderbolt. Recover makes a clean opening worth pursuing.
+Staryu and Starmie can both heal with Recover. Use the fight against Poliwag to recover stamina before the ace comes out, and sidestep Hypnosis. Against Starmie, a Water type still has to respect Thunderbolt.
 
 | Pokémon in roster order | Returning moves | Extra field moves |
 | --- | --- | --- |
 | 1. **Staryu** (Lv. 18) | [Water Pulse](moves.md#move-water-pulse), [Harden](moves.md#move-harden), [Recover](moves.md#move-recover) | [Water Gun](moves.md#move-water-gun), [Swift](moves.md#move-swift), [Rapid Spin](moves.md#move-rapid-spin), [Bubblebeam](moves.md#move-bubblebeam), [Light Screen](moves.md#move-light-screen) |
-| 2. **Lapras** (Lv. 21, added) | — | [Mist](moves.md#move-mist), [Water Pulse](moves.md#move-water-pulse), [Ice Beam](moves.md#move-ice-beam), [Body Slam](moves.md#move-body-slam), [Rain Dance](moves.md#move-rain-dance), [Safeguard](moves.md#move-safeguard), [Confuse Ray](moves.md#move-confuse-ray), [Hydro Pump](moves.md#move-hydro-pump) |
+| 2. **Poliwag** (Lv. 19, added) | — | [Bubble](moves.md#move-bubble), [Water Gun](moves.md#move-water-gun), [Doubleslap](moves.md#move-doubleslap), [Hypnosis](moves.md#move-hypnosis) |
 | 3. **Starmie** (Lv. 21) | [Water Pulse](moves.md#move-water-pulse), [Swift](moves.md#move-swift), [Rapid Spin](moves.md#move-rapid-spin), [Recover](moves.md#move-recover) | [Psychic](moves.md#move-psychic), [Thunderbolt](moves.md#move-thunderbolt), [Cosmic Power](moves.md#move-cosmic-power), [Confuse Ray](moves.md#move-confuse-ray) |
 
 ## Lt. Surge

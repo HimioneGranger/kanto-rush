@@ -53,11 +53,16 @@ function Shapes.throwTrajectory(world, attack, tune, random)
 end
 
 -- Closest point in a circular sector, including both radial edges and the outer arc.
-local function touchesSector(x, y, dx, dy, reach, halfAngle, hurtRadius)
+function Shapes.closestInSector(x, y, dx, dy, reach, halfAngle)
  local angle = atan2(dx*y - dy*x, dx*x + dy*y)
  local alongX, alongY = Shapes.rotate(dx, dy, math.max(-halfAngle, math.min(halfAngle, angle)))
  local travel = math.max(0, math.min(reach, x*alongX + y*alongY))
- local offsetX, offsetY = x - alongX*travel, y - alongY*travel
+ return alongX*travel, alongY*travel
+end
+
+local function touchesSector(x, y, dx, dy, reach, halfAngle, hurtRadius)
+ local sx, sy = Shapes.closestInSector(x, y, dx, dy, reach, halfAngle)
+ local offsetX, offsetY = x - sx, y - sy
  return offsetX^2 + offsetY^2 <= hurtRadius^2
 end
 Shapes.touchesSector=touchesSector

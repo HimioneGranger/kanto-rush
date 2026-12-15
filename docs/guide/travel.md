@@ -36,7 +36,7 @@ An older save may need to walk out of a cave again to record which side it reach
 |---|---|
 | Boulder · Brock | Flash outside battle. Player Pokémon gain 10% Attack in battle. |
 | Cascade · Misty | Cut trees. A controlled follower can also cut a nearby tree with its equipped Cut move. |
-| Thunder · Lt. Surge | Fly. Player Pokémon move 10% faster in battle. |
+| Thunder · Lt. Surge | Fly. Your Pokémon walk 10% faster in battle and while you [control your follower](controls.md#on-foot). |
 | Rainbow · Erika | Strength to push boulders. |
 | Soul · Koga | Surf. Player Pokémon gain 10% Defense in battle. |
 | Marsh · Sabrina | Rock Smash to break cracked rocks. |

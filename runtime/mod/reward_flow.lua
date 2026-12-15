@@ -124,7 +124,16 @@ return function(lib,loadout,Sim,damage)
    local index=0
    local function nextEvolution()
     index=index+1;local entry=pending[index]
-    if not entry then s.evolving=nil;s.game.input:reset();done();return end
+    if not entry then
+     -- A level or evolution can change Speed while the same fight continues.
+     if leveled and not afterBattle then
+      for slot in pairs(leveled) do
+       local fighter=s.fighters[slot]
+       if fighter then damage.refreshWalkSpeed(s,fighter) end
+      end
+     end
+     s.evolving=nil;s.game.input:reset();done();return
+    end
     local slot=entry.partyIndex
     local learned=watchLearned(s.game.session,entry.mon,loadout.available(s.game.session,entry.mon),function(key,advance)
      s.rewardUI=true

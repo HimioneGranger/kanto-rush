@@ -266,6 +266,7 @@ Water.Moves = module("water_moves.lua",kernel,Emitters)
 Misty.Vfx = module("vfx_feedback.lua")(kernel,library,module("vfx.lua"),ground,Misty.Flames,Water.Moves,Electric.Moves)
 Misty.Roster = module("roster_moves.lua")(kernel,Misty.Stats)
 Misty.Surfaces = module("surfaces.lua")(kernel,ground,GroundTerrain)
+Misty.Clashes = module("clashes.lua")(kernel,nativeMove,Misty.Surfaces)
 Water.Ledges = module("ledges.lua")
 local tacticalModel=module("ai_model.lua")(kernel,ground,Loadout.cost,module("ai_effects.lua"),module("ai_actions.lua"),module("ai_fields.lua"),module("ai_control.lua"),module("ai_zones.lua"),module("ai_copying.lua"),module("ai_survival.lua"),module("ai_conditions.lua"),module("ai_strikes.lua"),module("ai_mobility.lua"),module("ai_areas.lua"),module("ai_reactive.lua"),module("ai_team.lua"),module("ai_groups.lua"),module("ai_passives.lua"))
 Misty.AITrial=module("ai_trial.lua")(not not library.dojo,library.tacticalFieldTrial==true,library.tacticalAI==true)
@@ -411,11 +412,11 @@ local function bind(s,actor,mon)
       local badges={}
       for _,n in ipairs({1,3,5,7}) do badges[n]=flags.hasBadge(store,n) end
       s.fieldBadges={badges=badges}
-      if badges[3] then s.walkSpeed=s.walkSpeed*1.1 end
     end
     actor.fieldBadges=s.fieldBadges
   end
   FieldDamage.bind(actor,mon)
+  FieldDamage.refreshWalkSpeed(s,actor)
   Conditions.bind(actor,mon)
   actor.onMoveStaminaSpent=function(a,amount)
     if s.world.moveStaminaSpent then s.world.moveStaminaSpent(a,amount) end
@@ -443,6 +444,14 @@ local function nextMember(s,from,delta)
     local slot=(from-1+step*delta)%#s.team+1
     if slot~=s.slot and s.team[slot].hp>0 then return slot end
   end
+end
+
+-- Temporary terrain can seal every available footprint after a knockout.
+-- The native bridge accepts "run" only for wild battles. Cancel a trainer
+-- script without awarding a victory or leaving the field controls locked.
+local function noLanding(s)
+  s.introPrompt,s.cut=nil,nil
+  s.outcome,s.resultText=s.trainerId and "cancel" or "run","No room to send out a Pokémon!"
 end
 
 local function activate(s,slot,remoteFaint)
@@ -505,14 +514,19 @@ local function activate(s,slot,remoteFaint)
     s.fighters[slot]=a
   end
   w.actors[1]=a
+  s.walkSpeed=a.walkSpeed
   if Misty.Held.item(a)==Misty.Held.ids.AMULET_COIN then s.amuletCoin=true end
   if s.amuletCoin and s.prize and s.prizePage then
     s.pages[s.prizePage]="You won $"..math.min(2*s.prize,Prize.MAX_MONEY-s.game.session.money).."!"
   end
   local target=Misty.Groups.selected(s)
   a.team=1;a.selectedTarget=target.id
-  if remoteFaint then a.x,a.y=lastX,lastY
-  else ground.placeSendOut(s.ground,w,a,s.ground.trainer,target,Sim) end
+  local placed
+  if remoteFaint then
+    a.x,a.y=lastX,lastY
+    placed=ground.placeReplacement(s.ground,w,a,target,Sim,nil,target)
+  else placed=ground.placeSendOut(s.ground,w,a,s.ground.trainer,target,Sim) end
+  if not placed then return noLanding(s) end
   a.facing=Sim.facing(target.x-a.x,target.y-a.y)
   resetCooldowns(a)
   Misty.Vermilion.enter(w,a)
@@ -524,11 +538,12 @@ local function activate(s,slot,remoteFaint)
   s.selectedSlot=nextMember(s,slot,1)
   s.attack,s.dodge,s.pendingChannel=nil,nil,nil
   s.swapRemaining=3
+  return true
 end
 
 local function switchPokemon(s,slot,arrived)
   Transfer.start(s,s.world.actors[1],s.ground.trainer,"recall",function()
-    activate(s,slot)
+    if not activate(s,slot) then return end
     if arrived then arrived(s.world.actors[1]) end
     Transfer.start(s,s.world.actors[1],s.ground.trainer,"send")
     notice(s,"Go, "..s.playerName.."!")
@@ -543,7 +558,7 @@ local function sendOut(s,slot)
   w.projectiles,w.effects,w.trails,w.beams,w.bursts={},{},{},{},{}
   w.groundMarks={}
   if slot then
-    activate(s,slot,Misty.Flow.outOfTrainerRange(s,w.actors[1]))
+    if not activate(s,slot,Misty.Flow.outOfTrainerRange(s,w.actors[1])) then return end
     s.introText="Go, "..s.playerName.."!"
     s.introPrompt=true
   else
@@ -565,7 +580,7 @@ local function sendOut(s,slot)
     Misty.Shots.leave(w,w.actors[2])
     w.actors[2]=b
     s.enemyName=bind(s,b,s.foe)
-    ground.placeSendOut(s.ground,w,b,trainer,w.actors[1],Sim)
+    if not ground.placeSendOut(s.ground,w,b,trainer,w.actors[1],Sim) then return noLanding(s) end
     b.facing=Sim.facing(w.actors[1].x-b.x,w.actors[1].y-b.y)
     Dex.registerEncounter(s.game.session.dex,s.foe.species,s.game.session)
     s.enemyLevel=s.foe.level
@@ -573,7 +588,7 @@ local function sendOut(s,slot)
   end
   local a,b=w.actors[1],w.actors[2]
   if not slot then Misty.Groups.lockOnSendOut(s) end
-  b.speed=w.rules.actor_defaults.speed
+  b.speed=b.walkSpeed
   if not s.group then s.brain=wild.new(b,w.time,nil,s.leaderTuning)end
   s.intro,s.endAge,s.accumulator=0,0,0
   s.lossRead,s.lossRecalled=nil,nil
@@ -625,7 +640,7 @@ end
 
 local function finish(s,result)
   if s.evolving then return end
-  if (result=='catch' or result=='run' or result=='no_safari_balls' or s.captureCompleted) and not s.returnedToField then
+  if (result=='catch' or result=='run' or result=='cancel' or result=='no_safari_balls' or s.captureCompleted) and not s.returnedToField then
     if not s.returnPan then Misty.Exit.returnToField(s,function()finish(s,result)end)end
     return
   end
@@ -646,6 +661,7 @@ local function finish(s,result)
   local function commit()
     Misty.Log.event("combat.result",{result=result})
     close(s)
+    if result=="cancel" then s.cancel();return end
     if s.complete(result,s.roamer and s.foe or nil) then
       if s.amuletCoin and s.prize and result=="win" and not s.dojo and not s.practice then
         Prize.apply(s.game.session,s.prize) -- The bridge already awarded the base prize.
@@ -878,7 +894,7 @@ local function switchEnemy(state,reserve,arrived)
       w.actors[2]=b;b.team=2
       state.enemyName=bind(state,b,reserve)
       state.enemyLevel=reserve.level
-      ground.placeSendOut(state.ground,w,b,trainer,w.actors[1],Sim)
+      if not ground.placeSendOut(state.ground,w,b,trainer,w.actors[1],Sim) then return noLanding(state) end
       b.facing=Sim.facing(w.actors[1].x-b.x,w.actors[1].y-b.y)
       state.brain=wild.new(b,w.time,nil,state.leaderTuning)
       Dex.registerEncounter(state.game.session.dex,reserve.species,state.game.session)
@@ -996,6 +1012,7 @@ function Misty.attachMoves(s)
     return MoonMoves.pay(actor,key,cost,tune and tune.channel,library,w.passiveCostScale and w.passiveCostScale(actor,key))
   end
   Misty.Surfaces.attach(s) -- terrain states; before vfx so effects see final state
+  Misty.Clashes.attach(s)
   Misty.Passives.attach(s,kernel,Misty.FireFlyingPassives,Misty.GrassPoisonPassives,Misty.GroundRockPassives,Misty.IcePsychicPassives,Misty.BugGhostPassives,Misty.DragonDarkPassives,Misty.SteelPassives,Misty.Status.damaging)
   Misty.Roster.attach(s)
   Misty.Held.attach(s,kernel,nativeMove,Conditions)
@@ -1005,7 +1022,7 @@ function Misty.attachMoves(s)
 end
 do
   local battle=module("union_battle.lua")({
-    library=library,kernel=kernel,clock=BattleClock,flow=Misty.Flow,stamina=Stamina,bind=bind,
+    library=library,kernel=kernel,clock=BattleClock,flow=Misty.Flow,stamina=Stamina,bind=bind,consumeLag=Impact.consume,
     items=Items,cost=Misty.baseActionCost,
     initialize=function(s)
       RockTerrain.bind(s.world,Sim)
@@ -1143,10 +1160,6 @@ local function openEncounter(nextHook,game,enc)
   s.amuletCoin=Misty.Held.item(a)==Misty.Held.ids.AMULET_COIN
   Misty.Tutorial.prepare(s)
   s.tutorialMessage=function()return Misty.Tutorial.message(s)end
-  if tid then
-    ground.placeSendOut(stage,w,a,stage.trainer,stage.rival,Sim)
-    ground.placeSendOut(stage,w,b,b.fieldTrainer or stage.rival,a,Sim)
-  end
   s.meters=CombatMeters.new(s)
   s.hud=HudVisibility.new(s,mod)
   s.portraits=PortraitHUD.new(s,FinisherMoves.memory)
@@ -1161,10 +1174,15 @@ local function openEncounter(nextHook,game,enc)
       if not Player.surfing then Misty.Safari.pilot.dryGround(stage,w) end
     end
   end
-  if not (s.safari and s.safari.pilot) and not ground.placeReplacement(stage,w,a,b,Sim) then return decline("no clear lead footprint") end
-  if tid or s.dojo then
-    if not ground.placeReplacement(stage,w,b,a,Sim) then return decline("no clear foe footprint") end
-  elseif not ground.placeWild(stage,w,b,Sim,hook,s.safari and s.safari.pilot and Misty.Safari.pilot.landing(s,Sim)) then return decline("no reachable wild spawn") end
+  if tid then
+    if not ground.placeSendOut(stage,w,a,stage.trainer,stage.rival,Sim) then return decline("no reachable lead spawn") end
+    if not ground.placeSendOut(stage,w,b,b.fieldTrainer or stage.rival,a,Sim) then return decline("no reachable foe spawn") end
+  else
+    if not (s.safari and s.safari.pilot) and not ground.placeReplacement(stage,w,a,b,Sim) then return decline("no clear lead footprint") end
+    if s.dojo then
+      if not ground.placeReplacement(stage,w,b,a,Sim) then return decline("no clear foe footprint") end
+    elseif not ground.placeWild(stage,w,b,Sim,hook,s.safari and s.safari.pilot and Misty.Safari.pilot.landing(s,Sim)) then return decline("no reachable wild spawn") end
+  end
   if Misty.Groups.attach(s,bind)==false then return decline("no partner spawn") end
   if enc.lab then
     for i,f in ipairs(enc.lab.fighters) do
@@ -1517,6 +1535,11 @@ local function startPractice(game,keyboard,pad)
   s.audio=CombatAudio.new(s)
   s.handleInput=function()end
   s.update=function(dt)
+    if s.returnPan then
+      Misty.Practice.stepReturn(s,dt)
+      Misty.Exit.stepReturn(s,dt)
+      return
+    end
     s.age=s.age+dt
     if s.hitLag>0 then dt=Impact.consume(s,dt) end
     if dt<=0 then return end
@@ -1594,7 +1617,11 @@ local function press(s,button)
   Misty.Log.event("combat.input",{button=button,slot=s.selectedSlot,item=s.item,target=s.targetId})
   if s.returnPan then return end
   if s.practice then
-    if button=="x" then close(s);return end
+    if button=="x" then
+      Misty.Exit.returnToField(s,function()close(s)end)
+      Misty.Practice.beginReturn(s)
+      return
+    end
     if not moveSlot[button] then return end
   end
   if button~='back' then Misty.Exit.cancelRun(s)end

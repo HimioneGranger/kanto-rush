@@ -200,6 +200,13 @@ return function(leaders, statTotal)
       end
     else
       rows,team = leaders.party(tid,native),assert(plan.teams[tostring(tid)])
+      -- Fill the middle slot in two-member playtest saves without rerolling either end.
+      if tid==415 and #team==2 then
+        prepare()
+        local middle=drawSpecies(rows[2].species,plan.themes["415"],{[team[1]]=true,[team[2]]=true},
+          love.math.newRandomGenerator(plan.seed+tid))
+        team={team[1],middle,team[2]}
+      end
     end
     assert(#rows==#team)
     for slot, row in ipairs(rows) do

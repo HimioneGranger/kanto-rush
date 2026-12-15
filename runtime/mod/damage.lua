@@ -19,6 +19,26 @@ function FieldDamage.surgeMatchup(recipe,tune,observation)
   return mult<1 and -.45 or 0
 end
 
+local walkSteepness=5
+function FieldDamage.walkSpeed(mon)
+  local base=Pokemon.stats(mon.species).spe
+  local tilesPerSecond=4.4-240/(base+85)
+  -- Compare the summary stat to this species at levels 1 and 100 with
+  -- a neutral nature, 15 Speed IVs and no EVs. Training can hit the cap early.
+  local reference=2*base+15
+  local low,high=math.floor(reference/100)+5,reference+5
+  local progress=math.max(0,math.min(1,(mon.speed-low)/(high-low)))
+  local growth=walkSteepness*progress/(1+(walkSteepness-1)*progress)
+  return 16*tilesPerSecond*(.75+.75*growth)
+end
+
+function FieldDamage.refreshWalkSpeed(s,actor)
+  local pace=FieldDamage.walkSpeed(actor.battler.mon)
+  if actor.fieldBadges and actor.fieldBadges.badges[3] then pace=pace*1.1 end
+  actor.walkSpeed,actor.speed,actor.aiBaseSpeed=pace,pace,pace
+  if actor==s.world.actors[1] then s.walkSpeed=pace end
+end
+
 function FieldDamage.bind(actor,mon)
   local previousMon=actor.battler and actor.battler.mon
   actor.shiny=Pokemon.isShiny(mon)

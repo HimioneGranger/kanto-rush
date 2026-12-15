@@ -131,7 +131,7 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
 
   local function endProjectile(s,owner,p,recipe,reason,victim,connected,obstacle)
     local fx=s.vfx
-    if not recipe then return end
+    if not recipe or reason=="clash" then return end
     local t=kind(recipe)
     local ramp=palette(recipe,t)
     local x,y=p.fxX or p.x,p.fxY or p.y
@@ -250,9 +250,18 @@ return function(kernel,lib,VFX,ground,flames,waterMoves,electricMoves)
       fx:addTrauma(.3)
       return mid(ramp)
     end
-    g.onClash=function(x,y,a,b)
-      fx:emit{x=x,y=y,z=8,n=8,kind="streak",speed={60,130},drag=8,life={.1,.2},ramp=VFX.palette(a),edge=VFX.palette(b)[1]}
-      fx:addRing{x=x,y=y-8,r0=2,r1=12,life=.2,ramp=P.NORMAL,breakup=.6}
+    g.onClash=function(x,y,a,b,melee,tie)
+      local heavy=melee and tie
+      for _,kind in ipairs({a,b}) do
+        local ramp=VFX.palette(kind)
+        fx:emit{x=x,y=y,z=8,n=heavy and 12 or 6,kind="streak",speed={80,heavy and 230 or 155},
+          drag=7,life={.12,.26},ramp=ramp,edge=dark(ramp),add=true}
+      end
+      fx:addRing{x=x,y=y-8,r0=3,r1=heavy and 27 or 16,life=.22,ramp=P.NORMAL,breakup=.35}
+      if melee then
+        fx:addRing{x=x,y=y-8,r0=1,r1=14,life=.12,ramp=P.ELECTRIC}
+        fx:addTrauma(heavy and .66 or .36)
+      end
     end
     g.onAsh=function(x,y)
       fx:emit{x=x,y=y,z=8,n=6,speed={10,30},vz={10,30},gravity=40,drag=2,life={.5,.9},ramp=P.SMOKE,kind="leaf"}

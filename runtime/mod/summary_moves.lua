@@ -1,5 +1,6 @@
 local Font=require("src.ui.game3.frlg_font")
 local Chrome=require("src.ui.game3.summary_chrome")
+local BagChrome=require("src.ui.game3.bag_chrome")
 local Audio=require("src.core.game3.audio")
 local Pokemon=require("src.core.game3.pokemon")
 local g=love.graphics
@@ -198,11 +199,17 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
       elseif page.mode=="list" and input:wasPressed("left") then return false end
       return true
     end
+    local arrowX,upY,downY=223,19,103
+    local function canScrollUp() return page.first>1 end
+    local function canScrollDown() return page.first+3<#page.rows end
     function page.click(x,y)
       if page.mode=="options" and x>=121 and x<=237 and y>=86 and y<128 then
         page.choice=y<107 and 1 or 2;confirm();return true
       elseif page.mode=="list" and x>=120 and x<240 and y>=18 and y<130 then
-        selectRow(page.first+math.floor((y-18)/28));confirm();return true
+        if x>=arrowX and y>=upY and y<upY+16 and canScrollUp() then selectRow(page.first-1)
+        elseif x>=arrowX and y>=downY and y<downY+16 and canScrollDown() then selectRow(page.first+4)
+        else selectRow(page.first+math.floor((y-18)/28));confirm() end
+        return true
       end
       return false
     end
@@ -228,6 +235,10 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
         end
       end
       Chrome.drawMoveSelectionCursor(120,18+(page.cursor-page.first)*28,false)
+      if page.mode=="list" then
+        if canScrollUp() then BagChrome.drawArrow("up",arrowX,upY) end
+        if canScrollDown() then BagChrome.drawArrow("down",arrowX,downY) end
+      end
       panel(3,101,114,57)
       local key=page.rows[page.cursor]
       local recipe=key and lib.moves[key]
@@ -235,7 +246,7 @@ return function(lib,loadout,usingKeys,summaries,nativeMove,pushDistance)
       local brief=wrap(desc,104)
       local spacing=#brief>4 and 10 or 12
       for i,line in ipairs(brief)do text(line,8,103+(i-1)*spacing,true) end
-      if editable and recipe then text(usingKeys() and "1-4 to set" or "LB/RB/LT/RT to set",125,136,true) end
+      if editable and recipe then text(usingKeys() and "1-4 to set" or "LB/RB/LT/RT Set",125,136,true) end
       local count=page.cursor.."/"..#page.rows
       text(count,236-Font.measure(count,{small=true}),136,true)
       if page.mode=="options" then

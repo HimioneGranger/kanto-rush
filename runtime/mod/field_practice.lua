@@ -37,6 +37,62 @@ return function(sim,ground)
       ax=dir[1],ay=dir[2],lx=0,ly=0,rx=0,ry=0,keys={},held={},healthNumbers={},cancel=function()end}
   end
 
+  -- The native follower stays on its trail tile while the practice copy runs
+  -- home. Plan once against the frozen stage, skipping clear stretches.
+  function P.beginReturn(s)
+    s.audio:close()
+    local stage,w,p=s.ground,s.world,s.returnPan
+    local a,f=w.actors[1],stage.follower
+    local goal={x=f.px+8-stage.ox,y=f.py+8-stage.oy}
+    p.runner={x=a.x,y=a.y,facing=a.facing}
+    local search={budget=512,lookahead=6}
+    local point={x=a.x,y=a.y,r=a.r}
+    p.path=point
+    local length=0
+    -- Bound the search even when a move has cut off the route home.
+    for _=1,24 do
+      local x,y,found=goal.x,goal.y,true
+      if ground.walkBlocked(w,point.x,point.y,x-point.x,y-point.y,a.r,sim) then
+        x,y,found=ground.waypoint(stage,point,goal,w,sim,search)
+      end
+      if not found then break end
+      local dx,dy=x-point.x,y-point.y
+      local distance=math.sqrt(dx*dx+dy*dy)
+      point.next={x=x,y=y,r=a.r}
+      point.distance,point.offset=distance,length
+      length=length+distance
+      point=point.next
+      if x==goal.x and y==goal.y then
+        p.length=length
+        p.duration=math.max(.32,math.min(1.35,length/128+.12))
+        return
+      end
+    end
+    -- A blocked trail tile or an unreachable pocket must never trap Red.
+    p.path=nil
+    p.goal=goal
+  end
+
+  function P.stepReturn(s,dt)
+    local p=s.returnPan
+    local t=math.min(1,(p.age+dt)/p.duration)
+    local runner=p.runner
+    if p.goal then
+      runner.alpha=math.max(0,1-3*math.min(t,1-t))
+      if t>=.5 then runner.x,runner.y=p.goal.x,p.goal.y end
+      return
+    end
+    -- Ease the run and the camera together, including on a short recall.
+    local distance=p.length*t*t*(3-2*t)
+    local point=p.path
+    while point.next.next and distance>=point.next.offset do point=point.next end
+    local dx,dy=point.next.x-point.x,point.next.y-point.y
+    local fraction=point.distance>0 and (distance-point.offset)/point.distance or 1
+    runner.x,runner.y=point.x+dx*fraction,point.y+dy*fraction
+    runner.facing=sim.facing(dx,dy,runner.facing)
+    runner.moving=p.length>1
+  end
+
   function P.attachCut(s)
     local w=s.world
     local previous=w.onAttackReleased

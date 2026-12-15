@@ -188,7 +188,7 @@ return function(K)
   local ended=w.onProjectileEnded
   w.onProjectileEnded=function(a,p,r,reason,victim,connected,obstacle)
    if ended then ended(a,p,r,reason,victim,connected,obstacle)end
-   if B.config(r).revision=='p_water'then P.burst(w,p,r,obstacle)end
+   if reason~='clash' and B.config(r).revision=='p_water'then P.burst(w,p,r,obstacle)end
   end
   local release=w.releaseRevision
   w.releaseRevision=function(a,c,r)

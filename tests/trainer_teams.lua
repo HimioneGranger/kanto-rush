@@ -44,6 +44,18 @@ return function(game)
     end
   end
   assert(count>=700)
+  local misty=baseline[415]
+  assert(#misty==3 and misty[1].species==120 and misty[1].level==18)
+  assert(misty[2].species==60 and misty[2].level==19)
+  assert(misty[3].species==121 and misty[3].level==21)
+  assert(#leaders.moves(lib,415,60,2)==4)
+  local legacy={teams={["415"]={54,131,55}}}
+  local oldTeam=randomizer.party(legacy,Trainers.foeFromId(415).party,415)
+  assert(#oldTeam==3 and oldTeam[1].species==54 and oldTeam[2].species==131 and oldTeam[3].species==55)
+  legacy={seed=10,themes={["415"]=Types.ID.WATER},teams={["415"]={54,55}}}
+  local filled=randomizer.party(legacy,Trainers.foeFromId(415).party,415)
+  assert(filled[1].species==54 and filled[3].species==55 and filled[2].kantoTrainerKit==4)
+  assert(filled[2].species==randomizer.party(legacy,Trainers.foeFromId(415).party,415)[2].species)
   local bosses = {414,415,416,417,418,420,419,350,410,411,412,413}
   local legendary = {[144]=true,[145]=true,[146]=true,[150]=true,[151]=true,
     [243]=true,[244]=true,[245]=true,[249]=true,[250]=true,[251]=true}

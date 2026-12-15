@@ -107,7 +107,7 @@ return function(api)
       if aim then side.ax,side.ay=Sim.normalize(c.ax,c.ay)
       elseif c.mx~=0 or c.my~=0 then side.ax,side.ay=Sim.normalize(c.mx,c.my) end
       a.manualAim=aim or not a.lockTarget
-      a.speed=s.walkSpeed*math.min(1,math.sqrt(c.mx*c.mx+c.my*c.my))
+      a.speed=a.walkSpeed*math.min(1,math.sqrt(c.mx*c.mx+c.my*c.my))
       a.unionHeld=c.held
       local x,y=a.x+a.emitterX+side.ax*100,a.y+a.emitterY+side.ay*100
       return {mx=c.mx,my=c.my,aimx=x,aimy=y,dodge=edge and c.dodge,
@@ -146,7 +146,11 @@ return function(api)
       for k,v in pairs(t) do out[k]=v end
       return out
     end
+    local function clashFreeze()
+      return s.hitLag>0 and s.hitFeedback and s.hitFeedback.clash
+    end
     function s.predict(pending,first,last)
+      if clashFreeze() then return end
       local active=w.actors[seat]
       if first>last or active.hp<=0 or active.knockback or active.toss or active.hurt>0 then return end
       local a,side=copy(active),copy(s.sides[seat])
@@ -191,6 +195,7 @@ return function(api)
 
     function s.tick(commands,edge)
       s.age=s.age+step
+      if clashFreeze() then api.consumeLag(s,step);return end
       local inputs={}
       for i=1,2 do inputs[i]=control(i,commands[i],edge) end
       local left,right=s.sides[1].concede>=120,s.sides[2].concede>=120

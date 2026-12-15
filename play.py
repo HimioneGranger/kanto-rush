@@ -288,7 +288,7 @@ def verify(profile, executable, *, encounters=False):
             stage_tree(profile / name, scratch / name)
         if encounters:
             checks = [(ROOT / "tests" / f"{name}.lua", f"{name}-verified.txt")
-                      for name in ("wild_shuffle", "habitat_reports", "trainer_teams")]
+                      for name in ("wild_shuffle", "habitat_reports", "trainer_teams", "field_actions", "battle_rules")]
         else:
             checks = story_checks()
         run_checks(profile / ENGINE, scratch, executable, checks)
@@ -326,7 +326,7 @@ def main():
     )
     check.add_argument(
         "--encounters", action="store_true",
-        help="Check wild shuffles, habitat reports, Pokédex maps, postgame fieldwork and trainer teams",
+        help="Check encounters, field controls, habitat reports, Pokédex maps, postgame fieldwork and trainer teams",
     )
     args = parser.parse_args()
     if not re.fullmatch(r"kanto-rush(?:-[a-z0-9-]+)?", args.identity):

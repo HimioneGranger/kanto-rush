@@ -25,11 +25,11 @@ return {
   [95]={name='Onix',role='Control space, pin an opening, then punish at close range',moves={
    'BIND','ROCK_TOMB','DIG','IRON_TAIL','SLAM','SCREECH','DRAGONBREATH','HARDEN'}},
  },
- [415]={ -- Misty: Staryu -> Lapras -> Starmie
+ [415]={ -- Misty: Staryu -> Poliwag -> Starmie
   [120]={name='Staryu',role='Ranged skirmisher with a close-range escape and measured recovery',moves={
    'WATER_GUN','WATER_PULSE','SWIFT','RAPID_SPIN','HARDEN','RECOVER','BUBBLEBEAM','LIGHT_SCREEN'}},
-  [131]={name='Lapras',role='Build a protected mist-and-rain zone with a charged finisher',moves={
-   'MIST','WATER_PULSE','ICE_BEAM','BODY_SLAM','RAIN_DANCE','SAFEGUARD','CONFUSE_RAY','HYDRO_PUMP'}},
+  [60]={name='Poliwag',role='Light pressure at range with a close-range follow-up',moves={
+   'BUBBLE','WATER_GUN','DOUBLESLAP','HYPNOSIS'}},
   [121]={name='Starmie',role='Versatile ace with psychic pressure and an answer to Water types',moves={
    'WATER_PULSE','SWIFT','RAPID_SPIN','PSYCHIC','THUNDERBOLT','RECOVER','COSMIC_POWER','CONFUSE_RAY'}},
  },

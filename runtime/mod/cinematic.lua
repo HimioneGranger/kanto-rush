@@ -201,7 +201,7 @@ end
 function C.camera(s,width,height,ground)
   local a=s.world.actors[1]
   local stage=s.ground
-  if s.practice then return ground.camera(stage.ox+a.x,stage.oy+a.y,width,height)end
+  if s.practice and not s.returnPan then return ground.camera(stage.ox+a.x,stage.oy+a.y,width,height)end
   local function origin(x,y)
     return math.floor(stage.ox+x-width/2),math.floor(stage.oy+y-height/2)
   end
