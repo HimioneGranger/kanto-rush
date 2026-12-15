@@ -3,7 +3,7 @@
 -- snaps to game pixels and maps temperature to a palette.
 local g = love.graphics
 local Flame = {}
-local solverHz, appearanceHz = 60, 12
+local solverHz, appearanceHz = 60, 20
 local dt, resolution, velocityRange = 1/solverHz, 2, 128
 local empty = {}
 local sources = ...
