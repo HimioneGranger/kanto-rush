@@ -4,6 +4,8 @@
 
 Use this guide to build and test the story demo from source. Run commands from the repository root. Start with the [player guide](guide/README.md) for the current rules and names.
 
+To test a single encounter with the same simulation and no game data, see the [standalone battle example](../standalone/README.md).
+
 ## Set up a development profile
 
 Copy both unzipped [.gba files](../ROMs/README.md) into `ROMs/`. Use the command for your OS. The `kanto-rush-dev` identity keeps development installs and saves separate from the regular `kanto-rush` profile.
